@@ -1,11 +1,13 @@
-# Construit l'installateur Windows et le publie sur GitHub
-# à chaque nouveau tag de version (ex : v1.0.1).
-# Le launcher des joueurs détecte alors la mise à jour tout seul.
+# Construit l'installateur Windows et le publie sur GitHub (Releases)
+# à chaque envoi sur la branche « release ».
+# Pour une mise à jour : changer "version" dans package.json, puis
+# envoyer le code sur la branche release. Le launcher des joueurs
+# détecte alors la nouvelle version tout seul.
 name: Construire et publier le launcher
 
 on:
   push:
-    tags: ['v*']
+    branches: [release]
   workflow_dispatch:
 
 permissions:

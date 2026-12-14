@@ -48,14 +48,14 @@ Le fichier `dist/MineDiscover-Setup-1.0.0.exe` est créé. C'est lui que les jou
 
 ### Ou laisser GitHub construire l'installateur
 
-Le fichier `.github/workflows/build.yml` construit et publie l'installateur sur GitHub à chaque nouveau tag de version.
+Le fichier `.github/workflows/build.yml` construit et publie l'installateur sur GitHub à chaque envoi sur la branche `release`.
 
 ## 5. Publier une nouvelle version (mise à jour automatique)
 
 Le code est sur https://github.com/martinmattis555-collab/minediscover-launcher
 
 1. Change `"version"` dans `package.json` (par exemple `1.0.1`).
-2. Envoie le code sur GitHub, puis crée le tag `v1.0.1` (le même numéro, avec un `v` devant).
+2. Envoie le code sur la branche **`release`** du projet GitHub.
 3. GitHub construit `MineDiscover-Setup-1.0.1.exe` et le publie dans **Releases**.
 4. Au prochain démarrage, le launcher de chaque joueur télécharge la mise à jour tout seul et l'installe à la fermeture.
 
