@@ -1,0 +1,30 @@
+# Construit l'installateur Windows et le publie sur GitHub
+# à chaque nouveau tag de version (ex : v1.0.1).
+# Le launcher des joueurs détecte alors la mise à jour tout seul.
+name: Construire et publier le launcher
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Construire et publier
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MineDiscover-Setup
+          path: dist/*.exe

@@ -1,0 +1,65 @@
+{
+  "name": "minediscover-launcher",
+  "productName": "MineDiscover",
+  "version": "1.0.0",
+  "description": "Launcher officiel du serveur Minecraft MineDiscover",
+  "main": "src/main.js",
+  "author": "MineDiscover",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "minecraft-java-core": "^4.2.9",
+    "skinview3d": "^3.4.2"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "fr.minediscover.launcher",
+    "productName": "MineDiscover",
+    "copyright": "MineDiscover — utilise minecraft-java-core par Luuxis",
+    "files": [
+      "src/**/*",
+      "package.json",
+      "LICENSE.md",
+      "CREDITS.md"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "MineDiscover",
+      "artifactName": "MineDiscover-Setup-${version}.${ext}"
+    },
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "martinmattis555-collab",
+        "repo": "minediscover-launcher",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/martinmattis555-collab/minediscover-launcher.git"
+  }
+}

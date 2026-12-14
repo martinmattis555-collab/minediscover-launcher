@@ -1,0 +1,277 @@
+// Processus principal du launcher MineDiscover (Electron)
+const { app, BrowserWindow, ipcMain, shell, safeStorage, clipboard } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { Launch, Status } = require('minecraft-java-core');
+const auth = require('./auth');
+const { autoUpdater } = require('electron-updater');
+const config = require('./config');
+
+const userDir = app.getPath('userData');
+const accountFile = path.join(userDir, 'account.dat');
+const settingsFile = path.join(userDir, 'settings.json');
+const gameDir = path.join(app.getPath('appData'), config.gameFolder);
+
+let win = null;
+let gameRunning = false;
+
+// ── Fenêtre ──────────────────────────────────────────────────
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 720,
+    minWidth: 1100,
+    minHeight: 640,
+    resizable: true,
+    maximizable: true,
+    fullscreenable: true,
+    frame: false,
+    backgroundColor: '#1E0F2E',
+    icon: path.join(__dirname, 'renderer/assets/logo.png'),
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  win.setMenu(null);
+  win.loadFile(path.join(__dirname, 'renderer/index.html'));
+  win.once('ready-to-show', () => { win.show(); checkUpdates(); });
+
+  // Grand écran : l'interface grossit avec la fenêtre (base 1280×720)
+  const fitZoom = () => {
+    const [w, h] = win.getContentSize();
+    const zoom = Math.max(1, Math.min(w / 1280, h / 720, 2));
+    win.webContents.setZoomFactor(zoom);
+  };
+  win.on('resize', fitZoom);
+  win.webContents.on('did-finish-load', fitZoom);
+  win.on('maximize', () => win.webContents.send('win:state', { maximized: true }));
+  win.on('unmaximize', () => win.webContents.send('win:state', { maximized: false }));
+
+  // F11 = plein écran, Échap = sortir du plein écran
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+    else if (input.key === 'Escape' && win.isFullScreen()) { win.setFullScreen(false); e.preventDefault(); }
+  });
+  // Les liens externes s'ouvrent dans le navigateur, jamais dans le launcher
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+// ── Mise à jour automatique (versions publiées sur GitHub) ───
+// Uniquement dans la version installée (MineDiscover-Setup.exe)
+function checkUpdates() {
+  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_DIR) return;
+  const send = (data) => win && !win.isDestroyed() && win.webContents.send('update:status', data);
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', (i) => send({ state: 'downloading', version: i.version }));
+  autoUpdater.on('download-progress', (p) => send({ state: 'downloading', percent: Math.round(p.percent) }));
+  autoUpdater.on('update-downloaded', (i) => send({ state: 'ready', version: i.version }));
+  autoUpdater.on('error', () => {}); // pas de connexion, GitHub injoignable… on réessaiera au prochain lancement
+  autoUpdater.checkForUpdates().catch(() => {});
+}
+ipcMain.on('update:install', () => { if (!gameRunning) autoUpdater.quitAndInstall(); });
+
+// Une seule instance du launcher à la fois
+// La musique d'ambiance peut démarrer sans clic
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
+  app.whenReady().then(createWindow);
+  app.on('window-all-closed', () => app.quit());
+}
+
+// ── Petits utilitaires de stockage ───────────────────────────
+function readJSON(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
+}
+
+// Le compte (jetons Microsoft) est chiffré avec le coffre de Windows
+function saveAccount(acc) {
+  fs.mkdirSync(userDir, { recursive: true });
+  const data = JSON.stringify(acc);
+  const buf = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(data) : Buffer.from(data);
+  fs.writeFileSync(accountFile, buf);
+}
+function loadAccount() {
+  try {
+    const buf = fs.readFileSync(accountFile);
+    const data = safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(buf) : buf.toString();
+    return JSON.parse(data);
+  } catch { return null; }
+}
+function clearAccount() { try { fs.unlinkSync(accountFile); } catch {} }
+
+// Ce que l'interface a le droit de connaître du compte (pas les jetons)
+function publicProfile(acc) {
+  const skin = acc.profile && acc.profile.skins && acc.profile.skins.find(s => s.state === 'ACTIVE');
+  return { name: acc.name, uuid: acc.uuid, skinUrl: skin ? skin.url : null, slim: skin ? skin.variant === 'SLIM' : false };
+}
+
+// Messages d'erreur compréhensibles
+function authErrorMessage(res) {
+  const t = (res && res.errorType) || '';
+  const e = String((res && res.error) || '');
+  const all = JSON.stringify(res || {});
+  if (t === 'network') return 'Pas de connexion Internet.';
+  if (/2148916233/.test(all)) return "Ce compte Microsoft n'a pas encore de profil Xbox. Connecte-toi une fois sur xbox.com, puis réessaie.";
+  if (/2148916238/.test(all)) return 'Compte mineur : un adulte doit l\'ajouter à une famille Microsoft (account.microsoft.com/family).';
+  if (e === 'NO_MINECRAFT_ENTITLEMENTS') return 'Ce compte Microsoft ne possède pas Minecraft Java Edition.';
+  if (t === 'mcLogin' || /Invalid app registration|403/i.test(all)) return "Le launcher n'est pas encore autorisé par Mojang (demande en cours). Réessaie après leur réponse.";
+  if (e === 'invalid_grant') return 'Ta session a expiré, reconnecte-toi.';
+  if (t === 'oauth2' && res.description) return 'Connexion Microsoft refusée : ' + res.description.split('\r')[0];
+  return 'La connexion a échoué : ' + (e || 'erreur inconnue');
+}
+
+// ── Fenêtre : réduire / fermer / liens ───────────────────────
+ipcMain.on('win:minimize', () => win && win.minimize());
+ipcMain.on('win:close', () => win && win.close());
+ipcMain.on('win:maximize', () => {
+  if (!win) return;
+  if (win.isFullScreen()) win.setFullScreen(false);
+  else if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+});
+ipcMain.on('open:link', (_e, url) => {
+  if (typeof url === 'string' && url.startsWith('https://')) shell.openExternal(url);
+});
+ipcMain.on('open:gameFolder', () => {
+  fs.mkdirSync(gameDir, { recursive: true });
+  shell.openPath(gameDir);
+});
+
+ipcMain.handle('app:info', () => ({
+  name: config.name,
+  version: app.getVersion(),
+  minecraftVersion: config.minecraftVersion,
+  server: config.server.host,
+  links: config.links,
+  ram: config.ram
+}));
+
+// ── Réglages ─────────────────────────────────────────────────
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40 };
+const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
+
+ipcMain.handle('settings:get', () => loadSettings());
+ipcMain.handle('settings:set', (_e, patch) => {
+  const s = { ...loadSettings(), ...(patch || {}) };
+  s.ram = Math.min(config.ram.max, Math.max(config.ram.min, parseInt(s.ram, 10) || config.ram.default));
+  s.musicOn = s.musicOn !== false;
+  s.musicVolume = Math.min(100, Math.max(0, parseInt(s.musicVolume, 10) || 0));
+  fs.mkdirSync(userDir, { recursive: true });
+  fs.writeFileSync(settingsFile, JSON.stringify(s, null, 2));
+  return s;
+});
+
+// ── Compte Microsoft ─────────────────────────────────────────
+// Au démarrage : reprend la session enregistrée (rafraîchit les jetons)
+ipcMain.handle('auth:restore', async () => {
+  const saved = loadAccount();
+  if (!saved || !saved.refresh_token) return { ok: false };
+  const res = await auth.refresh(saved);
+  if (!res || res.error) {
+    if (res && res.errorType === 'network') return { ok: true, profile: publicProfile(saved), offline: true };
+    clearAccount();
+    return { ok: false };
+  }
+  saveAccount(res);
+  return { ok: true, profile: publicProfile(res) };
+});
+
+// Connexion par code : on affiche le code, on ouvre microsoft.com/link,
+// puis on attend que le joueur ait validé dans son navigateur.
+ipcMain.handle('auth:login', async () => {
+  const device = await auth.startDeviceLogin();
+  if (device.error) return { ok: false, message: authErrorMessage(device) };
+  clipboard.writeText(device.user_code);
+  win.webContents.send('auth:code', { code: device.user_code, url: device.verification_uri });
+  shell.openExternal(device.verification_uri);
+  const res = await auth.finishDeviceLogin(device);
+  if (!res) return { ok: false, cancelled: true };
+  if (res.error) return { ok: false, message: authErrorMessage(res) };
+  saveAccount(res);
+  return { ok: true, profile: publicProfile(res) };
+});
+
+ipcMain.on('auth:cancel', () => auth.cancelDeviceLogin());
+ipcMain.on('auth:copy', (_e, code) => clipboard.writeText(String(code)));
+
+ipcMain.handle('auth:logout', () => { clearAccount(); return { ok: true }; });
+
+// ── Statut du serveur ────────────────────────────────────────
+ipcMain.handle('server:status', async () => {
+  try {
+    const s = await new Status(config.server.host, config.server.port).getStatus();
+    if (!s || s.error) return { online: false };
+    return { online: true, players: s.playersConnect, max: s.playersMax, ping: s.ms };
+  } catch { return { online: false }; }
+});
+
+// ── Lancement du jeu ─────────────────────────────────────────
+ipcMain.handle('game:launch', async () => {
+  if (gameRunning) return { ok: false, message: 'Le jeu est déjà lancé.' };
+  let acc = loadAccount();
+  if (!acc) return { ok: false, message: "Connecte-toi d'abord avec ton compte Microsoft." };
+
+  // Jetons toujours frais avant de lancer
+  const fresh = await auth.refresh(acc);
+  if (fresh && !fresh.error) { acc = fresh; saveAccount(acc); }
+  else if (!fresh || fresh.errorType !== 'network') return { ok: false, message: authErrorMessage(fresh) };
+
+  const { ram } = loadSettings();
+  const send = (ch, data) => win && !win.isDestroyed() && win.webContents.send(ch, data);
+  const launcher = new Launch();
+  gameRunning = true;
+  let started = false;
+
+  launcher.on('progress', (done, total) => send('game:progress', { step: 'download', done, total }));
+  launcher.on('check', (done, total) => send('game:progress', { step: 'check', done, total }));
+  launcher.on('extract', () => send('game:progress', { step: 'extract' }));
+  launcher.on('data', (line) => {
+    // Premières lignes du jeu = Minecraft démarre
+    if (!started) {
+      started = true;
+      send('game:started');
+      if (win) win.minimize();
+    }
+  });
+  launcher.on('close', () => {
+    gameRunning = false;
+    send('game:closed');
+    if (win) { win.restore(); win.focus(); }
+  });
+  launcher.on('error', (err) => {
+    gameRunning = false;
+    send('game:error', { message: (err && (err.message || err.error)) || String(err) });
+  });
+
+  launcher.Launch({
+    path: gameDir,
+    authenticator: acc,
+    version: config.minecraftVersion,
+    detached: false,
+    timeout: 15000,
+    downloadFileMultiple: 10,
+    verify: false,
+    loader: { enable: false },
+    java: { type: 'jre' },
+    memory: { min: '1G', max: ram + 'G' },
+    // Connexion directe au serveur au démarrage (Minecraft 1.20+)
+    GAME_ARGS: ['--quickPlayMultiplayer', `${config.server.host}:${config.server.port}`],
+    JVM_ARGS: [],
+    ignored: ['config', 'logs', 'resourcepacks', 'shaderpacks', 'screenshots', 'options.txt', 'servers.dat']
+  });
+
+  return { ok: true };
+});

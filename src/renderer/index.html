@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://textures.minecraft.net; connect-src 'self' https://textures.minecraft.net">
+  <title>MineDiscover</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Menu de gauche -->
+    <nav class="sidebar" aria-label="Menu principal">
+      <img class="side-logo" src="assets/logo.png" alt="MineDiscover">
+      <button class="nav active" data-view="home" aria-label="Accueil" title="Accueil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
+      </button>
+      <button class="nav" data-view="settings" aria-label="Paramètres" title="Paramètres">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5L7 17M17 17l1.5 1.5M5.5 5.5L7 7"/></svg>
+      </button>
+      <button class="nav" id="btn-folder" aria-label="Dossier du jeu" title="Dossier du jeu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
+      </button>
+    </nav>
+
+    <main class="main">
+      <!-- Décor -->
+      <div class="scene" aria-hidden="true">
+        <div class="sky" id="sky"></div>
+        <div class="stars s1"></div><div class="stars s2"></div>
+        <div class="shoot"></div>
+        <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+        <div id="flies"></div>
+        <div class="shade"></div>
+      </div>
+
+      <!-- Barre du haut (sert aussi à déplacer la fenêtre) -->
+      <header class="topbar">
+        <span class="tag">MINECRAFT JAVA · VANILLA <span id="mc-version"></span></span>
+        <div class="music" id="music">
+          <button id="btn-music" aria-label="Couper la musique" title="Musique on / off">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg>
+          </button>
+          <input id="music-volume" type="range" min="0" max="100" step="1" value="40" aria-label="Volume de la musique">
+        </div>
+        <div class="win-btns">
+          <button id="btn-min" aria-label="Réduire">–</button>
+          <button id="btn-max" aria-label="Agrandir" title="Agrandir (F11 : plein écran)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+          </button>
+          <button id="btn-close" aria-label="Fermer">×</button>
+        </div>
+      </header>
+
+      <!-- Accueil -->
+      <section class="view" id="view-home">
+        <div class="status" id="status"><span class="dot"></span><span id="status-text">Recherche du serveur…</span></div>
+        <div class="title-row">
+          <img class="hero-logo" src="assets/logo.png" alt="">
+          <h1>Mine<span>Discover</span></h1>
+        </div>
+        <p class="tagline">Rejoins l'aventure sur <strong id="server-ip"></strong></p>
+        <div class="links">
+          <button class="chip" id="link-website" hidden>Site web</button>
+          <button class="chip" id="link-discord" hidden>Discord</button>
+        </div>
+      </section>
+
+      <!-- Paramètres -->
+      <section class="view panel" id="view-settings" hidden>
+        <h2>Paramètres</h2>
+        <label for="ram" class="field-label">Mémoire allouée au jeu : <strong id="ram-value">4 Go</strong></label>
+        <input id="ram" type="range" min="2" max="16" step="1" value="4">
+        <p class="hint">4 à 6 Go suffisent pour du vanilla. N'alloue pas plus de la moitié de la RAM de ton PC.</p>
+        <div class="row">
+          <button class="chip" id="btn-folder2">Ouvrir le dossier du jeu</button>
+          <button class="chip danger" id="btn-logout" hidden>Se déconnecter</button>
+        </div>
+        <p class="credits">Launcher MineDiscover v<span id="app-version"></span> · Propulsé par
+          <a href="#" data-link="https://github.com/luuxis/minecraft-java-core">minecraft-java-core</a> de Luuxis et
+          <a href="#" data-link="https://github.com/bs-community/skinview3d">skinview3d</a>.
+          Non affilié à Mojang ou Microsoft.</p>
+      </section>
+
+      <!-- Skin 3D du joueur -->
+      <div class="skin-wrap" id="skin-wrap" hidden><canvas id="skin"></canvas></div>
+
+      <!-- Écran de chargement -->
+      <div class="loading" id="loading" hidden>
+        <img src="assets/logo.png" alt="">
+        <div class="loading-text" id="loading-text">Connexion à MineDiscover…</div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <!-- Barre du bas -->
+      <footer class="bar">
+        <div class="account" id="account">
+          <img class="avatar" id="avatar" alt="" hidden>
+          <div class="avatar ph" id="avatar-ph">?</div>
+          <div>
+            <div class="pseudo" id="pseudo">Non connecté</div>
+            <button class="link-btn" id="btn-login">Se connecter avec Microsoft</button>
+            <div class="sub" id="account-sub" hidden>Compte Microsoft</div>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="progress-zone">
+          <div class="progress-label" id="progress-label">Prêt à jouer</div>
+          <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+        <button class="play" id="btn-play">JOUER</button>
+      </footer>
+
+      <!-- Connexion Microsoft par code -->
+      <div class="modal-bg" id="login-modal" hidden>
+        <div class="modal" role="dialog" aria-labelledby="login-title">
+          <h2 id="login-title">Connexion Microsoft</h2>
+          <p>Une page Microsoft s'est ouverte dans ton navigateur.<br>Colle ce code, puis connecte-toi avec ton compte Minecraft&nbsp;:</p>
+          <div class="code" id="login-code">—</div>
+          <p class="hint">Le code est déjà copié. Page fermée ? <a href="#" id="login-url">Ouvrir microsoft.com/link</a></p>
+          <div class="row center">
+            <button class="chip" id="btn-copy">Copier le code</button>
+            <button class="chip danger" id="btn-cancel-login">Annuler</button>
+          </div>
+          <p class="waiting">En attente de ta connexion…</p>
+        </div>
+      </div>
+
+      <div class="update" id="update" role="status" hidden>
+        <span id="update-text">Mise à jour en cours de téléchargement…</span>
+        <button class="chip" id="btn-update" hidden>Redémarrer</button>
+      </div>
+
+      <div class="toast" id="toast" role="alert" hidden></div>
+    </main>
+  </div>
+
+  <audio id="bgm" src="assets/musique.ogg" loop preload="auto"></audio>
+  <script src="../../node_modules/skinview3d/bundles/skinview3d.bundle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
