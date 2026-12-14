@@ -22,6 +22,15 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Créer le tag de version
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
+            echo "Le tag $V existe déjà"
+          else
+            git tag "$V" && git push origin "$V"
+          fi
       - name: Construire et publier
         run: npx electron-builder --win --publish always
         env:
