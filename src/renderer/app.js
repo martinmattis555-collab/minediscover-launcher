@@ -199,7 +199,28 @@ function setProfile(p) {
   $('settings-account').textContent = p ? `Connecté en tant que ${p.name} (compte Microsoft).` : 'Non connecté.';
   showAvatar(p);
   showSkin(p);
+  loadSiteProfile();
 }
+
+// Rôles (staff + grade) et Astrals depuis minediscover.fr
+async function loadSiteProfile() {
+  const roles = $('roles');
+  roles.replaceChildren();
+  $('astrals').hidden = true;
+  if (!profile) return;
+  const r = await L.siteProfile(profile.name);
+  if (!profile || r.error) return;
+  r.roles.forEach((role) => {
+    const b = document.createElement('span');
+    b.className = 'role'; b.textContent = role.label; b.style.setProperty('--c', role.color);
+    roles.append(b);
+  });
+  if (r.astrals != null) {
+    $('astrals-value').textContent = r.astrals.toLocaleString('fr-FR');
+    $('astrals').hidden = false;
+  }
+}
+setInterval(() => { if (profile && !document.hidden) loadSiteProfile(); }, 120000);
 
 // Tête du joueur (visage + chapeau du skin), en pixel art
 function showAvatar(p) {
@@ -298,6 +319,7 @@ L.onClosed(() => endLaunch());
 L.onError(({ message }) => { endLaunch(); toast('Erreur au lancement : ' + message); });
 
 function endLaunch() {
+  loadSiteProfile();
   if (gamePlaying) fadeMusic(true);
   busy = false;
   $('btn-play').disabled = false;

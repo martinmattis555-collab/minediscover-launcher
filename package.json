@@ -1,7 +1,7 @@
 {
   "name": "minediscover-launcher",
   "productName": "MineDiscover",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Launcher officiel du serveur Minecraft MineDiscover",
   "main": "src/main.js",
   "author": "MineDiscover",
@@ -43,7 +43,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "MineDiscover",
-      "artifactName": "MineDiscover-Setup-${version}.${ext}"
+      "artifactName": "MineDiscover-Setup.${ext}"
     },
     "electronLanguages": [
       "fr",

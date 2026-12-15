@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('launcher', {
   onLoginCode: on('auth:code'),
 
   serverStatus: () => ipcRenderer.invoke('server:status'),
+  siteProfile: (name) => ipcRenderer.invoke('site:profile', name),
 
   searchPacks: (q) => ipcRenderer.invoke('packs:search', q),
   installPack: (hit) => ipcRenderer.invoke('packs:install', hit),

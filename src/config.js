@@ -32,6 +32,9 @@ module.exports = {
   links: {
     website: 'https://minediscover.fr',
     discord: 'https://discord.gg/W2zH65mRYX',
-    shop: ''
-  }
+    shop: 'https://minediscover.fr/boutique'
+  },
+
+  // Site du serveur (rôles et Astrals du joueur)
+  site: 'https://minediscover.fr'
 };

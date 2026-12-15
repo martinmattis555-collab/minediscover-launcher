@@ -222,6 +222,24 @@ ipcMain.on('auth:copy', (_e, code) => clipboard.writeText(String(code)));
 
 ipcMain.handle('auth:logout', () => { clearAccount(); return { ok: true }; });
 
+// ── Profil sur le site (rôles + Astrals) ─────────────────────
+ipcMain.handle('site:profile', async (_e, name) => {
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(String(name || ''))) return { error: 'Pseudo invalide.' };
+  try {
+    const res = await fetch(`${config.site}/ajax.php?a=launcher.profile&name=${encodeURIComponent(name)}`, {
+      headers: { 'User-Agent': `MineDiscoverLauncher/${app.getVersion()}`, Accept: 'application/json' }
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.error) return { error: json.error || `Site injoignable (${res.status})` };
+    const roles = Array.isArray(json.roles) ? json.roles
+      .filter((r) => r && typeof r.label === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(r.color || ''))
+      .slice(0, 3).map((r) => ({ label: r.label.slice(0, 24), color: r.color })) : [];
+    return { roles, astrals: Number.isFinite(json.astrals) ? json.astrals : null, account: !!json.account };
+  } catch {
+    return { error: 'Site injoignable.' };
+  }
+});
+
 // ── Statut du serveur ────────────────────────────────────────
 ipcMain.handle('server:status', async () => {
   try {
