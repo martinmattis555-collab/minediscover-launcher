@@ -45,8 +45,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Garde la release la plus complète de cette version, supprime les autres
           gh api "repos/${{ github.repository }}/releases?per_page=100" \
-            --jq ".[] | select(.tag_name==\"$VERSION_TAG\") | select([.assets[].name] | index(\"latest.yml\") | not) | .id" |
+            --jq "[.[] | select(.tag_name==\"$VERSION_TAG\")] | sort_by(.assets | length) | reverse | .[1:] | .[].id" |
           while read -r id; do
             echo "Suppression du doublon $id"
             gh api -X DELETE "repos/${{ github.repository }}/releases/$id"
