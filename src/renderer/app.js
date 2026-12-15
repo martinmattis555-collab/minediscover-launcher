@@ -97,12 +97,37 @@ function setProfile(p) {
   $('btn-login').hidden = !!p;
   $('account-sub').hidden = !p;
   $('btn-logout').hidden = !p;
+  showAvatar(p);
   showSkin(p);
+}
+
+// Tête du joueur (visage + chapeau du skin), en pixel art
+function showAvatar(p) {
+  const src = p && (p.skinData || p.skinUrl);
+  $('avatar').hidden = true;
+  $('avatar-ph').hidden = false;
+  if (!src) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, 8, 8, 8, 8, 0, 0, 64, 64);   // visage
+    g.drawImage(img, 40, 8, 8, 8, 0, 0, 64, 64);  // couche chapeau
+    try {
+      $('avatar').src = c.toDataURL();
+      $('avatar').hidden = false;
+      $('avatar-ph').hidden = true;
+    } catch {}
+  };
+  img.src = src;
 }
 
 // Skin du joueur en 3D (bibliothèque skinview3d)
 function showSkin(p) {
-  if (!p || !p.skinUrl || !window.skinview3d) { $('skin-wrap').hidden = true; return; }
+  const src = p && (p.skinData || p.skinUrl);
+  if (!src || !window.skinview3d) { $('skin-wrap').hidden = true; return; }
   try {
     if (!skinViewer) {
       skinViewer = new skinview3d.SkinViewer({ canvas: $('skin'), width: 300, height: 420 });
@@ -111,7 +136,7 @@ function showSkin(p) {
       skinViewer.animation = new skinview3d.IdleAnimation();
       skinViewer.zoom = 0.85;
     }
-    skinViewer.loadSkin(p.skinUrl, { model: p.slim ? 'slim' : 'default' })
+    skinViewer.loadSkin(src, { model: p.slim ? 'slim' : 'default' })
       .then(() => { $('skin-wrap').hidden = false; })
       .catch(() => { $('skin-wrap').hidden = true; });
   } catch { $('skin-wrap').hidden = true; }
@@ -126,6 +151,8 @@ async function setupSettings(limits) {
   $('ram-value').textContent = s.ram + ' Go';
   ram.oninput = () => { $('ram-value').textContent = ram.value + ' Go'; };
   ram.onchange = () => L.setSettings({ ram: ram.value });
+  $('close-on-launch').checked = s.closeOnLaunch !== false;
+  $('close-on-launch').onchange = () => L.setSettings({ closeOnLaunch: $('close-on-launch').checked });
 }
 
 // ── Jouer ────────────────────────────────────────────────────
@@ -135,8 +162,7 @@ $('btn-play').onclick = async () => {
   busy = true;
   $('btn-play').disabled = true;
   $('btn-play').textContent = 'LANCEMENT…';
-  $('loading').hidden = false;
-  $('loading-text').textContent = 'Préparation du jeu…';
+  showLoading();
   setProgress('Vérification des fichiers…', 0);
   const res = await L.launch();
   if (!res.ok) { endLaunch(); toast(res.message); }
@@ -146,18 +172,20 @@ L.onProgress(({ step, done, total }) => {
   const pct = total ? Math.round((done / total) * 100) : 0;
   if (step === 'download') {
     setProgress(`Téléchargement de Minecraft… ${pct} % (${mb(done)} / ${mb(total)} Mo)`, pct);
-    $('loading-text').textContent = 'Téléchargement des fichiers…';
+    loadStep('Téléchargement des fichiers', pct);
   } else if (step === 'check') {
     setProgress(`Vérification des fichiers… ${pct} %`, pct);
+    loadStep('Vérification des fichiers', pct);
   } else if (step === 'extract') {
     setProgress('Installation…', 100);
+    loadStep('Installation', 100);
   }
 });
 
 L.onStarted(() => {
   fadeMusic(false);
   setProgress('Minecraft est lancé ! Bon jeu sur MineDiscover', 100);
-  $('loading-text').textContent = 'Connexion à MineDiscover…';
+  loadStep('Connexion à MineDiscover', 100);
   $('btn-play').textContent = 'EN JEU';
 });
 
@@ -170,12 +198,41 @@ function endLaunch() {
   $('btn-play').disabled = false;
   $('btn-play').textContent = 'JOUER';
   $('loading').hidden = true;
+  clearInterval(tipTimer);
   setProgress('Prêt à jouer', 0);
 }
 
 function setProgress(text, pct) {
   $('progress-label').textContent = text;
   $('progress-fill').style.width = pct + '%';
+}
+
+// Écran de chargement animé
+const TIPS = [
+  'Astuce : règle la mémoire du jeu dans les Paramètres du launcher.',
+  'Astuce : F11 met le launcher en plein écran.',
+  'Le premier lancement télécharge tout le jeu, les suivants sont bien plus rapides.',
+  'Astuce : le bouton 🔊 en haut coupe ou règle la musique.',
+  'Le launcher se met à jour tout seul quand une nouvelle version sort.'
+];
+let tipTimer;
+function showLoading() {
+  $('loading').hidden = false;
+  loadStep('Préparation du jeu', null);
+  let i = Math.floor(Math.random() * TIPS.length);
+  $('load-tip').textContent = TIPS[i];
+  clearInterval(tipTimer);
+  tipTimer = setInterval(() => {
+    $('load-tip').style.opacity = 0;
+    setTimeout(() => { i = (i + 1) % TIPS.length; $('load-tip').textContent = TIPS[i]; $('load-tip').style.opacity = .9; }, 400);
+  }, 5000);
+}
+function loadStep(text, pct) {
+  $('loading-text').textContent = text;
+  const fill = $('pixel-fill');
+  fill.classList.toggle('indeterminate', pct == null);
+  if (pct != null) fill.style.width = pct + '%';
+  $('load-pct').textContent = pct == null ? '…' : pct + ' %';
 }
 
 const mb = (bytes) => (bytes / 1048576).toFixed(0);

@@ -73,6 +73,7 @@
         <label for="ram" class="field-label">Mémoire allouée au jeu : <strong id="ram-value">4 Go</strong></label>
         <input id="ram" type="range" min="2" max="16" step="1" value="4">
         <p class="hint">4 à 6 Go suffisent pour du vanilla. N'alloue pas plus de la moitié de la RAM de ton PC.</p>
+        <label class="check"><input type="checkbox" id="close-on-launch" checked> Fermer le launcher quand le jeu démarre</label>
         <div class="row">
           <button class="chip" id="btn-folder2">Ouvrir le dossier du jeu</button>
           <button class="chip danger" id="btn-logout" hidden>Se déconnecter</button>
@@ -88,8 +89,15 @@
 
       <!-- Écran de chargement -->
       <div class="loading" id="loading" hidden>
-        <img src="assets/logo.png" alt="">
-        <div class="loading-text" id="loading-text">Connexion à MineDiscover…</div>
+        <div class="rays" aria-hidden="true"></div>
+        <div class="load-logo-wrap"><img class="load-logo" src="assets/logo.png" alt=""></div>
+        <div class="load-title">
+          <span id="loading-text">Préparation du jeu</span>
+          <span class="jump" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="pixel-bar" aria-hidden="true"><div class="pixel-fill" id="pixel-fill"></div></div>
+        <div class="load-pct" id="load-pct">0 %</div>
+        <p class="load-tip" id="load-tip"></p>
       </div>
 
       <div class="spacer"></div>

@@ -115,7 +115,7 @@ function clearAccount() { try { fs.unlinkSync(accountFile); } catch {} }
 // Ce que l'interface a le droit de connaître du compte (pas les jetons)
 function publicProfile(acc) {
   const skin = acc.profile && acc.profile.skins && acc.profile.skins.find(s => s.state === 'ACTIVE');
-  return { name: acc.name, uuid: acc.uuid, skinUrl: skin ? skin.url : null, slim: skin ? skin.variant === 'SLIM' : false };
+  return { name: acc.name, uuid: acc.uuid, skinUrl: skin ? skin.url : null, skinData: skin ? skin.base64 || null : null, slim: skin ? skin.variant === 'SLIM' : false };
 }
 
 // Messages d'erreur compréhensibles
@@ -160,7 +160,7 @@ ipcMain.handle('app:info', () => ({
 }));
 
 // ── Réglages ─────────────────────────────────────────────────
-const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40 };
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true };
 const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
 
 ipcMain.handle('settings:get', () => loadSettings());
@@ -168,6 +168,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   const s = { ...loadSettings(), ...(patch || {}) };
   s.ram = Math.min(config.ram.max, Math.max(config.ram.min, parseInt(s.ram, 10) || config.ram.default));
   s.musicOn = s.musicOn !== false;
+  s.closeOnLaunch = s.closeOnLaunch !== false;
   s.musicVolume = Math.min(100, Math.max(0, parseInt(s.musicVolume, 10) || 0));
   fs.mkdirSync(userDir, { recursive: true });
   fs.writeFileSync(settingsFile, JSON.stringify(s, null, 2));
@@ -229,7 +230,7 @@ ipcMain.handle('game:launch', async () => {
   if (fresh && !fresh.error) { acc = fresh; saveAccount(acc); }
   else if (!fresh || fresh.errorType !== 'network') return { ok: false, message: authErrorMessage(fresh) };
 
-  const { ram } = loadSettings();
+  const { ram, closeOnLaunch } = loadSettings();
   const send = (ch, data) => win && !win.isDestroyed() && win.webContents.send(ch, data);
   const launcher = new Launch();
   gameRunning = true;
@@ -243,16 +244,20 @@ ipcMain.handle('game:launch', async () => {
     if (!started) {
       started = true;
       send('game:started');
-      if (win) win.minimize();
+      // Le launcher disparaît quand le jeu démarre
+      // (il reste actif en arrière-plan tant que Minecraft tourne, puis se ferme)
+      if (win) { if (closeOnLaunch) win.hide(); else win.minimize(); }
     }
   });
   launcher.on('close', () => {
     gameRunning = false;
+    if (closeOnLaunch && started) return app.quit();
     send('game:closed');
-    if (win) { win.restore(); win.focus(); }
+    if (win) { win.show(); win.restore(); win.focus(); }
   });
   launcher.on('error', (err) => {
     gameRunning = false;
+    if (win && !win.isVisible()) win.show();
     send('game:error', { message: (err && (err.message || err.error)) || String(err) });
   });
 
