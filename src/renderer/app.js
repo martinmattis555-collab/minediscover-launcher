@@ -386,6 +386,18 @@ L.onUpdate(({ state, version, percent }) => {
 });
 $('btn-update').onclick = () => L.installUpdate();
 
+// ── Apparition du launcher après l'écran de démarrage ────────
+let appShown = false;
+function onAppShown() {
+  if (appShown) return;
+  appShown = true;
+  document.body.classList.add('shown');
+  if (typeof music !== 'undefined') applyMusic();
+}
+L.onShown(onAppShown);
+L.isShown().then((s) => { if (s) onAppShown(); });
+setTimeout(onAppShown, 9000); // sécurité : l'interface ne reste jamais cachée
+
 // ── Musique d'ambiance ───────────────────────────────────────
 const bgm = $('bgm');
 let music = { on: true, volume: 40 };
@@ -396,7 +408,7 @@ async function setupMusic() {
   $('music-volume').value = music.volume;
   applyMusic();
   // Si le système bloque le démarrage automatique, on lance au premier clic
-  document.addEventListener('pointerdown', () => { if (music.on && bgm.paused && !gamePlaying) bgm.play().catch(() => {}); }, { once: true });
+  document.addEventListener('pointerdown', () => { if (music.on && bgm.paused && !gamePlaying && appShown) bgm.play().catch(() => {}); }, { once: true });
 
   $('btn-music').onclick = () => {
     music.on = !music.on;
@@ -416,7 +428,7 @@ function applyMusic() {
   bgm.volume = Math.pow(music.volume / 100, 2); // courbe plus naturelle à l'oreille
   $('music').classList.toggle('off', !music.on);
   $('btn-music').setAttribute('aria-label', music.on ? 'Couper la musique' : 'Activer la musique');
-  if (music.on && !gamePlaying) bgm.play().catch(() => {});
+  if (music.on && !gamePlaying && appShown) bgm.play().catch(() => {});
   else bgm.pause();
 }
 

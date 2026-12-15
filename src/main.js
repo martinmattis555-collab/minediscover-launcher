@@ -14,10 +14,44 @@ const gameDir = path.join(app.getPath('appData'), config.gameFolder);
 const packs = require('./packs')({ gameDir, userDir });
 
 let win = null;
+let splash = null;
+let shown = false;
+const SPLASH_MS = 5000; // durée d'affichage du logo au démarrage
 let gameRunning = false;
+
+// ── Écran de démarrage : le logo au centre de l'écran, puis le launcher ──
+function createSplash() {
+  splash = new BrowserWindow({
+    width: 520, height: 520, center: true,
+    frame: false, transparent: true, hasShadow: false,
+    resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+    alwaysOnTop: true, skipTaskbar: true, show: false,
+    icon: path.join(__dirname, 'renderer/assets/logo.png'),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  splash.setMenu(null);
+  splash.loadFile(path.join(__dirname, 'renderer/splash.html'));
+  splash.once('ready-to-show', () => { if (splash) splash.show(); });
+  splash.on('closed', () => { splash = null; });
+}
+
+let splashDone = false, mainReady = false;
+function reveal() {
+  if (shown || !splashDone || !mainReady || !win || win.isDestroyed()) return;
+  shown = true;
+  win.show();
+  win.focus();
+  win.webContents.send('win:shown');
+  if (splash && !splash.isDestroyed()) splash.close();
+  checkUpdates();
+}
+ipcMain.handle('win:isShown', () => shown);
 
 // ── Fenêtre ──────────────────────────────────────────────────
 function createWindow() {
+  createSplash();
+  setTimeout(() => { splashDone = true; reveal(); }, SPLASH_MS);
+
   win = new BrowserWindow({
     width: 1280,
     height: 720,
@@ -39,7 +73,8 @@ function createWindow() {
   });
   win.setMenu(null);
   win.loadFile(path.join(__dirname, 'renderer/index.html'));
-  win.once('ready-to-show', () => { win.show(); checkUpdates(); });
+  win.once('ready-to-show', () => { mainReady = true; reveal(); });
+  win.on('closed', () => { if (splash && !splash.isDestroyed()) splash.close(); });
 
   // Grand écran : l'interface grossit avec la fenêtre (base 1280×720)
   const fitZoom = () => {
@@ -87,7 +122,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
+  app.on('second-instance', () => { if (win && shown) { win.show(); win.restore(); win.focus(); } });
   app.whenReady().then(createWindow);
   app.on('window-all-closed', () => app.quit());
 }

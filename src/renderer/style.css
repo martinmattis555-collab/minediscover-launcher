@@ -266,3 +266,7 @@ input[type=range] { width: 100%; accent-color: #FFB524; }
 .role { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 18%, #1E1230CC); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 30%, transparent); backdrop-filter: blur(4px); }
 .astrals { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; padding: 2px 9px 2px 6px; border-radius: 999px; background: #FF4FCB1F; border: 1px solid #FF4FCB55; color: #FFB8EC; font-size: 12px; font-weight: 700; }
 .astrals svg { width: 13px; height: 13px; fill: #FF4FCB; }
+
+/* Apparition en douceur après l'écran de démarrage */
+.app { opacity: 0; transform: scale(.985); transition: opacity .7s ease-out, transform .7s ease-out; }
+body.shown .app { opacity: 1; transform: none; }

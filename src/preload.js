@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('launcher', {
   close: () => ipcRenderer.send('win:close'),
   maximize: () => ipcRenderer.send('win:maximize'),
   onWinState: on('win:state'),
+  onShown: on('win:shown'),
+  isShown: () => ipcRenderer.invoke('win:isShown'),
   openLink: (url) => ipcRenderer.send('open:link', url),
   openGameFolder: () => ipcRenderer.send('open:gameFolder'),
 
