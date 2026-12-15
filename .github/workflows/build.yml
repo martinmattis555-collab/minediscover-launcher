@@ -22,19 +22,35 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Créer le tag de version
+      - name: Créer le tag et la release de la version
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V="v$(node -p "require('./package.json').version")"
-          if git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
-            echo "Le tag $V existe déjà"
-          else
+          echo "VERSION_TAG=$V" >> "$GITHUB_ENV"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
             git tag "$V" && git push origin "$V"
+          fi
+          # Une seule release par version (évite les doublons à la publication)
+          if ! gh release view "$V" >/dev/null 2>&1; then
+            gh release create "$V" --title "MineDiscover $V" --notes "Nouvelle version du launcher MineDiscover. Les launchers installés se mettent à jour tout seuls."
           fi
       - name: Construire et publier
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Supprimer les releases en double
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq ".[] | select(.tag_name==\"$VERSION_TAG\") | select([.assets[].name] | index(\"latest.yml\") | not) | .id" |
+          while read -r id; do
+            echo "Suppression du doublon $id"
+            gh api -X DELETE "repos/${{ github.repository }}/releases/$id"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: MineDiscover-Setup
