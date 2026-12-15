@@ -18,23 +18,72 @@ a:hover { color: #FFE7A8; }
 
 /* Zone principale + décor */
 .main { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-.scene { position: absolute; inset: 0; pointer-events: none; }
-.sky { position: absolute; inset: -40px; background: #2A1F55 url(assets/fond.png) center bottom / cover; image-rendering: pixelated; transition: transform .2s ease-out; }
-.stars { position: absolute; left: 0; top: 0; width: 2px; height: 2px; }
-.s1 { box-shadow: 120px 40px #fff, 340px 90px #ffe9f0, 560px 30px #fff, 780px 120px #fff, 990px 60px #fff6d8, 1120px 140px #fff, 220px 180px #ffe9f0, 640px 200px #fff, 880px 230px #fff; animation: tw 3s ease-in-out infinite; }
-.s2 { width: 3px; height: 3px; box-shadow: 60px 110px #fff6d8, 450px 150px #fff, 720px 70px #ffe9f0, 1040px 190px #fff, 300px 260px #fff; animation: tw 4.6s ease-in-out infinite 1s; }
-.shoot { position: absolute; left: 900px; top: 70px; width: 120px; height: 2px; background: linear-gradient(90deg, #fff, #fff0); animation: shoot 9s linear infinite; }
-.cloud { position: absolute; left: 0; height: 26px; width: 200px; background: #B0607A; opacity: .45; box-shadow: 40px -22px 0 -2px #B0607A, 90px -22px 0 0 #B0607A; animation: drift linear infinite; }
-.c1 { top: 150px; animation-duration: 90s; animation-delay: -10s; }
-.c2 { top: 230px; transform: scale(.7); animation-duration: 120s; animation-delay: -70s; }
-.c3 { top: 90px; animation-duration: 150s; animation-delay: -40s; }
+.scene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; container-type: size; background: #2A1F55; --mx: 0; --my: 0; }
+
+/* Le décor : ton fond d'origine découpé en plans (ciel, montagnes, premier plan)
+   qui bougent à des vitesses différentes. La scène garde le format 16:9 de l'image. */
+.stage { position: absolute; left: 50%; bottom: -40px; width: max(100cqw + 80px, (100cqh + 80px) * 16 / 9); aspect-ratio: 16 / 9; translate: -50% 0; }
+.layer { position: absolute; inset: 0; background: center / 100% 100% no-repeat; image-rendering: pixelated; will-change: transform; }
+.l-sky    { background-image: url(assets/fond-ciel.png);      transform: translate3d(calc(var(--mx) * -8px),  calc(var(--my) * -4px), 0); }
+.l-clouds { transform: translate3d(calc(var(--mx) * -14px), calc(var(--my) * -6px), 0); }
+.l-mid    { background-image: url(assets/fond-montagnes.png); transform: translate3d(calc(var(--mx) * -20px), calc(var(--my) * -8px), 0); }
+.l-fog    { transform: translate3d(calc(var(--mx) * -26px), calc(var(--my) * -9px), 0); image-rendering: auto; }
+.l-front  { background-image: url(assets/fond-avant.png);     transform: translate3d(calc(var(--mx) * -34px), calc(var(--my) * -12px), 0); }
+.l-front::after { content: ''; position: absolute; left: 0; right: 0; top: 99.5%; height: 60px; background: #321A34; }
+
+/* Ciel : couleurs qui respirent, étoiles, soleil */
+.tint { position: absolute; inset: 0; background: linear-gradient(180deg, #3A1F8A77 0%, #3A1F8A00 52%), radial-gradient(circle at 50% 79.4%, #FF6A4A3D, #FF6A4A00 55%); animation: bg-breathe 16s ease-in-out infinite alternate; }
+.star { position: absolute; background: #fff; animation: tw ease-in-out infinite; }
+.star.big { box-shadow: 3px 0 #fff9, -3px 0 #fff9, 0 3px #fff9, 0 -3px #fff9, 6px 0 #fff3, -6px 0 #fff3, 0 6px #fff3, 0 -6px #fff3; }
+.sun-glow, .sun-rays { position: absolute; left: 50%; top: 79.4%; aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; image-rendering: auto; }
+.sun-glow { width: 86%; background: radial-gradient(circle closest-side, #FFE9B066 0%, #FFB86A4D 40%, #FF7E5A26 62%, #FF7E5A00 100%); animation: bg-pulse 7s ease-in-out infinite; }
+.sun-rays { width: 130%; background: repeating-conic-gradient(from 0deg, #FFE7AE26 0deg 4deg, #FFE7AE00 4deg 9deg, #FFD08A17 9deg 11deg, #FFD08A00 11deg 18deg);
+  -webkit-mask: radial-gradient(circle closest-side, #0000 0 25%, #000 31%, #0007 55%, #0000 100%); mask: radial-gradient(circle closest-side, #0000 0 25%, #000 31%, #0007 55%, #0000 100%);
+  animation: bg-spin 120s linear infinite; will-change: transform; }
+.shoot { position: absolute; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, #fff0); opacity: 0; filter: drop-shadow(0 0 4px #fff); }
+.sh1 { left: 80%; top: 9%; animation: bg-shoot 11s linear infinite 2s; }
+.sh2 { left: 46%; top: 5%; width: 90px; animation: bg-shoot 17s linear infinite 8s; }
+
+/* Nuages en pixel art et vols d'oiseaux */
+.track { position: absolute; left: 0; width: 100%; animation: bg-drift linear infinite; }
+.cloud { width: 168px; aspect-ratio: 14 / 5; background: url(assets/nuage.svg) center / 100% 100% no-repeat; opacity: .55; }
+.t1 { top: 14%; animation-duration: 150s; animation-delay: -30s; }
+.t2 { top: 27%; animation-duration: 210s; animation-delay: -140s; } .t2 .cloud { width: 112px; opacity: .45; }
+.t3 { top: 38%; animation-duration: 120s; animation-delay: -75s; }  .t3 .cloud { width: 224px; opacity: .5; }
+.t4 { top: 47%; animation-duration: 260s; animation-delay: -200s; } .t4 .cloud { width: 96px; opacity: .4; }
+.birds { position: absolute; inset: 0; animation: bg-fly 48s linear infinite 6s; opacity: 0; }
+.birds.b2 { animation-duration: 71s; animation-delay: 30s; }
+.flock { position: absolute; left: 0; top: 33%; }
+.b2 .flock { top: 22%; scale: .7; }
+.flock i { position: absolute; width: 3px; height: 3px; background: #2B1436; color: #2B1436; animation: bg-flap .5s steps(1) infinite; }
+.flock i:nth-child(1) { left: 0; top: 0; }
+.flock i:nth-child(2) { left: -26px; top: -14px; animation-delay: -.2s; }
+.flock i:nth-child(3) { left: -30px; top: 16px; animation-delay: -.35s; }
+.flock i:nth-child(4) { left: -58px; top: -26px; animation-delay: -.1s; }
+.flock i:nth-child(5) { left: -64px; top: 30px; animation-delay: -.3s; }
+
+/* Brume dorée entre les deux rangées de montagnes */
+.fog { position: absolute; left: 0; width: 200%; top: 79%; height: 11%; background: linear-gradient(90deg, #FFB48A00 0%, #FFB48A59 18%, #FFB48A00 40%, #FFD0A04D 66%, #FFB48A00 92%) 0 0 / 50% 100% repeat-x; filter: blur(14px); mix-blend-mode: screen; animation: bg-fog 70s linear infinite; }
+.fog.f2 { top: 84%; height: 8%; opacity: .7; animation-duration: 110s; animation-direction: reverse; }
+
+/* Braises et lucioles au premier plan */
+#flies { position: absolute; inset: 0; }
 .fly { position: absolute; width: 4px; height: 4px; border-radius: 1px; background: #FFE08A; box-shadow: 0 0 8px 2px #FFC85A88; animation: rise ease-in infinite; }
+.fly.pink { background: #FFB3D9; box-shadow: 0 0 8px 2px #FF7ABF88; }
+.fly.small { width: 3px; height: 3px; }
 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, #1E0F2EE0 0%, #1E0F2E99 34%, #1E0F2E00 60%); box-shadow: inset 0 0 160px 30px #140A22AA; }
 
 @keyframes tw { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
-@keyframes drift { from { translate: -260px 0 } to { translate: calc(100vw + 60px) 0 } }
 @keyframes rise { 0% { transform: translate(0,0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translate(30px,-260px); opacity: 0 } }
-@keyframes shoot { 0%,88% { transform: translate(0,0) rotate(-24deg); opacity: 0 } 90% { opacity: 1 } 100% { transform: translate(-520px,230px) rotate(-24deg); opacity: 0 } }
+@keyframes bg-breathe { from { opacity: 0 } to { opacity: 1 } }
+@keyframes bg-pulse { 0%,100% { scale: 1; opacity: .75 } 50% { scale: 1.07; opacity: 1 } }
+@keyframes bg-spin { to { rotate: 360deg } }
+@keyframes bg-drift { from { transform: translateX(-20%) } to { transform: translateX(105%) } }
+@keyframes bg-fog { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes bg-shoot { 0%,90% { transform: translate(0,0) rotate(-24deg); opacity: 0 } 91% { opacity: 1 } 100% { transform: translate(-460px,205px) rotate(-24deg); opacity: 0 } }
+@keyframes bg-fly { 0% { transform: translate(-6%, 5%); opacity: 1 } 55% { transform: translate(112%, -7%); opacity: 1 } 55.1%, 100% { transform: translate(112%, -7%); opacity: 0 } }
+@keyframes bg-flap { 0% { box-shadow: -3px -3px, -6px -6px, 3px -3px, 6px -6px } 50% { box-shadow: -3px 0, -6px 3px, 3px 0, 6px 3px } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
 
 /* Barre du haut */
 .topbar { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 22px 36px; -webkit-app-region: drag; }

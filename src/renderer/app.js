@@ -439,22 +439,49 @@ function fadeMusic(toPlay) {
 // ── Décor : lucioles et effet de profondeur ──────────────────
 function makeFireflies() {
   const box = $('flies');
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 26; i++) {
     const f = document.createElement('div');
-    f.className = 'fly';
-    f.style.left = (6 + Math.random() * 90) + '%';
-    f.style.top = (45 + Math.random() * 50) + '%';
-    f.style.animationDuration = (6 + Math.random() * 7) + 's';
-    f.style.animationDelay = -(Math.random() * 10) + 's';
+    f.className = 'fly' + (i % 4 === 0 ? ' pink' : '') + (i % 3 === 0 ? ' small' : '');
+    f.style.left = (4 + Math.random() * 92) + '%';
+    f.style.top = (50 + Math.random() * 46) + '%';
+    f.style.animationDuration = (6 + Math.random() * 8) + 's';
+    f.style.animationDelay = -(Math.random() * 12) + 's';
     box.appendChild(f);
+  }
+  // Étoiles qui scintillent dans la moitié haute du ciel
+  const stars = $('stars');
+  const colors = ['#FFFFFF', '#FFFFFF', '#FFE9F0', '#FFF6D8', '#D9E4FF'];
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('div');
+    const size = i < 8 ? 3 : 2 + Math.floor(Math.random() * 2);
+    s.className = 'star' + (i < 8 ? ' big' : '');
+    s.style.width = s.style.height = size + 'px';
+    s.style.left = (Math.random() * 100) + '%';
+    s.style.top = (Math.pow(Math.random(), 1.4) * 50) + '%';
+    s.style.background = colors[i % colors.length];
+    s.style.animationDuration = (2 + Math.random() * 5) + 's';
+    s.style.animationDelay = -(Math.random() * 6) + 's';
+    stars.appendChild(s);
   }
 }
 
+// Effet de profondeur : les plans suivent la souris en douceur,
+// avec un léger balancement de « caméra » quand elle ne bouge pas.
 function setupParallax() {
-  const sky = $('sky');
+  const scene = $('scene');
+  let tx = 0, ty = 0, cx = 0, cy = 0, lastX = null, lastY = null;
   document.querySelector('.main').addEventListener('mousemove', (e) => {
-    const x = e.clientX / window.innerWidth * 2 - 1;
-    const y = e.clientY / window.innerHeight * 2 - 1;
-    sky.style.transform = `translate(${(-x * 12).toFixed(1)}px, ${(-y * 7).toFixed(1)}px)`;
+    tx = e.clientX / window.innerWidth * 2 - 1;
+    ty = e.clientY / window.innerHeight * 2 - 1;
   });
+  const frame = (t) => {
+    const swayX = Math.sin(t / 6000) * 0.22, swayY = Math.cos(t / 8500) * 0.18;
+    cx += (tx * 0.8 + swayX - cx) * 0.05;
+    cy += (ty * 0.8 + swayY - cy) * 0.05;
+    const x = cx.toFixed(3), y = cy.toFixed(3);
+    if (x !== lastX) { scene.style.setProperty('--mx', x); lastX = x; }
+    if (y !== lastY) { scene.style.setProperty('--my', y); lastY = y; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }

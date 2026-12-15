@@ -29,11 +29,30 @@
 
     <main class="main">
       <!-- Décor -->
-      <div class="scene" aria-hidden="true">
-        <div class="sky" id="sky"></div>
-        <div class="stars s1"></div><div class="stars s2"></div>
-        <div class="shoot"></div>
-        <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="stage">
+          <!-- Plan 1 : le ciel et le soleil (ton fond d'origine) -->
+          <div class="layer l-sky">
+            <div class="tint"></div>
+            <div id="stars"></div>
+            <div class="sun-rays"></div>
+            <div class="sun-glow"></div>
+            <div class="shoot sh1"></div><div class="shoot sh2"></div>
+          </div>
+          <!-- Plan 2 : nuages et oiseaux -->
+          <div class="layer l-clouds">
+            <div class="track t1"><div class="cloud"></div></div>
+            <div class="track t2"><div class="cloud"></div></div>
+            <div class="track t3"><div class="cloud"></div></div>
+            <div class="track t4"><div class="cloud"></div></div>
+            <div class="birds"><span class="flock"><i></i><i></i><i></i><i></i><i></i></span></div>
+            <div class="birds b2"><span class="flock"><i></i><i></i><i></i></span></div>
+          </div>
+          <!-- Plan 3 : montagnes du fond, brume, montagnes de devant -->
+          <div class="layer l-mid"></div>
+          <div class="layer l-fog"><div class="fog f1"></div><div class="fog f2"></div></div>
+          <div class="layer l-front"></div>
+        </div>
         <div id="flies"></div>
         <div class="shade"></div>
       </div>
