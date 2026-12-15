@@ -256,14 +256,14 @@ ipcMain.handle('game:launch', async () => {
     if (!started) {
       started = true;
       send('game:started');
-      // Le launcher disparaît quand le jeu démarre
-      // (il reste actif en arrière-plan tant que Minecraft tourne, puis se ferme)
+      // Le launcher se cache quand le jeu démarre
+      // et réapparaît quand on quitte Minecraft
       if (win) { if (closeOnLaunch) win.hide(); else win.minimize(); }
     }
   });
   launcher.on('close', () => {
     gameRunning = false;
-    if (closeOnLaunch && started) return app.quit();
+    // Minecraft fermé : le launcher réapparaît
     send('game:closed');
     if (win) { win.show(); win.restore(); win.focus(); }
   });

@@ -30,7 +30,8 @@ module.exports = {
 
   // Liens des boutons de l'accueil (laisse '' pour cacher un bouton)
   links: {
-    website: '',
-    discord: ''
+    website: 'https://minediscover.fr',
+    discord: 'https://discord.gg/W2zH65mRYX',
+    shop: ''
   }
 };

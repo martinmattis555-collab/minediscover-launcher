@@ -204,3 +204,9 @@ input[type=range] { width: 100%; accent-color: #FFB524; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #4A2E5E; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: #6A4282; background-clip: padding-box; }
+
+/* Boutons Site web / Discord / Boutique */
+.chip.link { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; font-size: 15px; }
+.chip.link svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chip.discord { background: #5865F2; color: #fff; }
+.chip.discord:hover { background: #6C77F4; }

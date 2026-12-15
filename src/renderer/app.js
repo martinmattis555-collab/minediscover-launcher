@@ -63,6 +63,7 @@ document.querySelectorAll('[data-link]').forEach((a) => {
 function setupLinks(links) {
   if (links.website) { $('link-website').hidden = false; $('link-website').onclick = () => L.openLink(links.website); }
   if (links.discord) { $('link-discord').hidden = false; $('link-discord').onclick = () => L.openLink(links.discord); }
+  if (links.shop) { $('link-shop').hidden = false; $('link-shop').onclick = () => L.openLink(links.shop); }
 }
 
 // ── Packs de ressources (Modrinth) ───────────────────────────
