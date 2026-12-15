@@ -11,6 +11,7 @@ const userDir = app.getPath('userData');
 const accountFile = path.join(userDir, 'account.dat');
 const settingsFile = path.join(userDir, 'settings.json');
 const gameDir = path.join(app.getPath('appData'), config.gameFolder);
+const packs = require('./packs')({ gameDir, userDir });
 
 let win = null;
 let gameRunning = false;
@@ -173,6 +174,17 @@ ipcMain.handle('settings:set', (_e, patch) => {
   fs.mkdirSync(userDir, { recursive: true });
   fs.writeFileSync(settingsFile, JSON.stringify(s, null, 2));
   return s;
+});
+
+// ── Packs de ressources ──────────────────────────────────────
+ipcMain.handle('packs:search', (_e, q) => packs.search(q));
+ipcMain.handle('packs:install', (_e, hit) => packs.install(hit));
+ipcMain.handle('packs:list', () => packs.list());
+ipcMain.handle('packs:toggle', (_e, file, on) => packs.toggle(file, on));
+ipcMain.handle('packs:remove', (_e, file) => packs.remove(file));
+ipcMain.on('open:packsFolder', () => {
+  fs.mkdirSync(packs.packsDir, { recursive: true });
+  shell.openPath(packs.packsDir);
 });
 
 // ── Compte Microsoft ─────────────────────────────────────────

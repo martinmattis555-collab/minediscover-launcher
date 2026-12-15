@@ -12,6 +12,8 @@ init();
 async function init() {
   const info = await L.info();
   $('mc-version').textContent = info.minecraftVersion;
+  document.querySelectorAll('.mcv').forEach((e) => { e.textContent = info.minecraftVersion; });
+  document.querySelector('.main').dataset.view = 'home';
   $('server-ip').textContent = info.server;
   $('app-version').textContent = info.version;
   setupLinks(info.links);
@@ -37,14 +39,22 @@ document.querySelector('.topbar').addEventListener('dblclick', (e) => { if (!e.t
 L.onWinState(({ maximized }) => { $('btn-max').setAttribute('aria-label', maximized ? 'Restaurer' : 'Agrandir'); });
 $('btn-folder').onclick = () => L.openGameFolder();
 $('btn-folder2').onclick = () => L.openGameFolder();
+$('btn-packs-folder').onclick = () => L.openPacksFolder();
+$('btn-packs-folder2').onclick = () => L.openPacksFolder();
 
-document.querySelectorAll('.nav[data-view]').forEach((btn) => {
-  btn.onclick = () => {
-    document.querySelectorAll('.nav[data-view]').forEach((b) => b.classList.toggle('active', b === btn));
-    $('view-home').hidden = btn.dataset.view !== 'home';
-    $('view-settings').hidden = btn.dataset.view !== 'settings';
-  };
-});
+let currentView = 'home';
+let skinReady = false;
+function showView(view) {
+  currentView = view;
+  document.querySelector('.main').dataset.view = view;
+  document.querySelectorAll('.nav[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  $('view-home').hidden = view !== 'home';
+  $('view-packs').hidden = view !== 'packs';
+  $('view-settings').hidden = view !== 'settings';
+  $('skin-wrap').hidden = !(view === 'home' && skinReady);
+  if (view === 'packs') openPacks();
+}
+document.querySelectorAll('.nav[data-view]').forEach((btn) => { btn.onclick = () => showView(btn.dataset.view); });
 
 document.querySelectorAll('[data-link]').forEach((a) => {
   a.onclick = (e) => { e.preventDefault(); L.openLink(a.dataset.link); };
@@ -53,6 +63,94 @@ document.querySelectorAll('[data-link]').forEach((a) => {
 function setupLinks(links) {
   if (links.website) { $('link-website').hidden = false; $('link-website').onclick = () => L.openLink(links.website); }
   if (links.discord) { $('link-discord').hidden = false; $('link-discord').onclick = () => L.openLink(links.discord); }
+}
+
+// ── Packs de ressources (Modrinth) ───────────────────────────
+let packQuery = '', packOffset = 0, packTotal = 0, packsLoaded = false, searchTimer;
+
+function openPacks() {
+  renderMyPacks();
+  if (!packsLoaded) { packsLoaded = true; searchPacks(true); }
+}
+
+$('pack-search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { packQuery = $('pack-search').value.trim(); searchPacks(true); }, 350);
+});
+$('pack-search-form').onsubmit = (e) => { e.preventDefault(); packQuery = $('pack-search').value.trim(); searchPacks(true); };
+$('pack-more').onclick = () => searchPacks(false);
+
+async function searchPacks(reset) {
+  const box = $('pack-results');
+  if (reset) { packOffset = 0; box.replaceChildren(note('Recherche…')); }
+  $('pack-more').hidden = true;
+  const q = packQuery;
+  const res = await L.searchPacks({ query: q, offset: packOffset });
+  if (q !== packQuery) return; // une recherche plus récente est en cours
+  if (reset) box.replaceChildren();
+  if (res.error) { box.replaceChildren(note(res.error)); return; }
+  if (!res.hits.length && reset) { box.append(note('Aucun pack trouvé pour cette recherche.')); return; }
+  res.hits.forEach((h) => box.append(packCard(h)));
+  packOffset += res.hits.length;
+  packTotal = res.total;
+  $('pack-more').hidden = packOffset >= packTotal;
+}
+
+function note(text) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = text; return d; }
+function icon(url) {
+  if (!url || !/^https:\/\/cdn\.modrinth\.com\//.test(url)) { const d = document.createElement('div'); d.className = 'noicon'; return d; }
+  const i = document.createElement('img'); i.src = url; i.alt = ''; i.loading = 'lazy'; return i;
+}
+function fmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n); }
+
+function packCard(h) {
+  const card = document.createElement('div'); card.className = 'pack';
+  const info = document.createElement('div'); info.className = 'info';
+  const name = document.createElement('div'); name.className = 'name'; name.textContent = h.title; name.title = h.title;
+  const by = document.createElement('div'); by.className = 'by'; by.textContent = `par ${h.author} · ${fmt(h.downloads)} téléchargements`;
+  const desc = document.createElement('div'); desc.className = 'desc'; desc.textContent = h.description;
+  const btn = document.createElement('button'); btn.className = 'add';
+  const setDone = () => { btn.textContent = 'Ajouté ✓'; btn.disabled = true; btn.classList.remove('busy'); };
+  if (h.installed) setDone(); else btn.textContent = '+ Ajouter';
+  btn.onclick = async () => {
+    btn.textContent = 'Téléchargement…'; btn.classList.add('busy'); btn.disabled = true;
+    const r = await L.installPack(h);
+    if (r.ok) { setDone(); renderMyPacks(r.list); }
+    else { btn.textContent = '+ Ajouter'; btn.classList.remove('busy'); btn.disabled = false; toast(r.error); }
+  };
+  info.append(name, by, desc, btn);
+  card.append(icon(h.icon), info);
+  return card;
+}
+
+async function renderMyPacks(list) {
+  list = list || await L.listPacks();
+  const box = $('my-packs-list');
+  box.replaceChildren();
+  if (!list.length) { box.append(note('Aucun pack pour l\'instant. Ajoute-en depuis la recherche !')); return; }
+  list.forEach((p) => {
+    const row = document.createElement('div'); row.className = 'mine' + (p.active ? '' : ' off');
+    const name = document.createElement('div'); name.className = 'name'; name.textContent = p.title; name.title = p.title;
+    const sw = document.createElement('button'); sw.className = 'switch'; sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', String(p.active)); sw.setAttribute('aria-label', (p.active ? 'Désactiver ' : 'Activer ') + p.title);
+    sw.onclick = async () => { const r = await L.togglePack(p.file, !p.active); if (r.ok) renderMyPacks(r.list); else toast(r.error); };
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = '×'; del.setAttribute('aria-label', 'Supprimer ' + p.title); del.title = 'Supprimer';
+    del.onclick = async () => {
+      if (!confirmDelete(del)) return;
+      const r = await L.removePack(p.file);
+      if (r.ok) { renderMyPacks(r.list); packsLoaded = false; if (currentView === 'packs') { packsLoaded = true; searchPacks(true); } }
+    };
+    row.append(icon(p.icon), name, sw, del);
+    box.append(row);
+  });
+}
+
+// Double clic pour supprimer (évite les suppressions par erreur)
+function confirmDelete(btn) {
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = '1'; btn.textContent = '?'; btn.title = 'Clique encore pour supprimer';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = '×'; btn.title = 'Supprimer'; }, 2500);
+  return false;
 }
 
 // ── Statut du serveur ────────────────────────────────────────
@@ -97,6 +195,7 @@ function setProfile(p) {
   $('btn-login').hidden = !!p;
   $('account-sub').hidden = !p;
   $('btn-logout').hidden = !p;
+  $('settings-account').textContent = p ? `Connecté en tant que ${p.name} (compte Microsoft).` : 'Non connecté.';
   showAvatar(p);
   showSkin(p);
 }
@@ -127,18 +226,23 @@ function showAvatar(p) {
 // Skin du joueur en 3D (bibliothèque skinview3d)
 function showSkin(p) {
   const src = p && (p.skinData || p.skinUrl);
-  if (!src || !window.skinview3d) { $('skin-wrap').hidden = true; return; }
+  if (!src || !window.skinview3d) { skinReady = false; $('skin-wrap').hidden = true; return; }
   try {
     if (!skinViewer) {
       skinViewer = new skinview3d.SkinViewer({ canvas: $('skin'), width: 300, height: 420 });
-      skinViewer.autoRotate = true;
-      skinViewer.autoRotateSpeed = 0.6;
-      skinViewer.animation = new skinview3d.IdleAnimation();
-      skinViewer.zoom = 0.85;
+      // Pose fixe, de trois quarts, sans animation
+      skinViewer.autoRotate = false;
+      skinViewer.animation = null;
+      skinViewer.controls.enableRotate = false;
+      skinViewer.controls.enableZoom = false;
+      skinViewer.controls.enablePan = false;
+      skinViewer.playerWrapper.rotation.y = 0.55;
+      skinViewer.fov = 40;
+      skinViewer.zoom = 0.68;
     }
     skinViewer.loadSkin(src, { model: p.slim ? 'slim' : 'default' })
-      .then(() => { $('skin-wrap').hidden = false; })
-      .catch(() => { $('skin-wrap').hidden = true; });
+      .then(() => { skinReady = true; $('skin-wrap').hidden = currentView !== 'home'; })
+      .catch(() => { skinReady = false; $('skin-wrap').hidden = true; });
   } catch { $('skin-wrap').hidden = true; }
 }
 

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://textures.minecraft.net; connect-src 'self' https://textures.minecraft.net">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://textures.minecraft.net https://cdn.modrinth.com; connect-src 'self' https://textures.minecraft.net">
   <title>MineDiscover</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -15,6 +15,9 @@
       <img class="side-logo" src="assets/logo.png" alt="MineDiscover">
       <button class="nav active" data-view="home" aria-label="Accueil" title="Accueil">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
+      </button>
+      <button class="nav" data-view="packs" aria-label="Packs de ressources" title="Packs de ressources">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".6"/></svg>
       </button>
       <button class="nav" data-view="settings" aria-label="Paramètres" title="Paramètres">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5L7 17M17 17l1.5 1.5M5.5 5.5L7 7"/></svg>
@@ -67,21 +70,69 @@
         </div>
       </section>
 
-      <!-- Paramètres -->
-      <section class="view panel" id="view-settings" hidden>
-        <h2>Paramètres</h2>
-        <label for="ram" class="field-label">Mémoire allouée au jeu : <strong id="ram-value">4 Go</strong></label>
-        <input id="ram" type="range" min="2" max="16" step="1" value="4">
-        <p class="hint">4 à 6 Go suffisent pour du vanilla. N'alloue pas plus de la moitié de la RAM de ton PC.</p>
-        <label class="check"><input type="checkbox" id="close-on-launch" checked> Fermer le launcher quand le jeu démarre</label>
-        <div class="row">
-          <button class="chip" id="btn-folder2">Ouvrir le dossier du jeu</button>
-          <button class="chip danger" id="btn-logout" hidden>Se déconnecter</button>
+      <!-- Packs de ressources -->
+      <section class="page" id="view-packs" hidden>
+        <div class="page-head">
+          <h2>Packs de ressources</h2>
+          <p class="hint">Packs compatibles Minecraft <span class="mcv"></span>, depuis <a href="#" data-link="https://modrinth.com/resourcepacks">Modrinth</a>. Ceux que tu ajoutes sont activés automatiquement dans le jeu.</p>
         </div>
-        <p class="credits">Launcher MineDiscover v<span id="app-version"></span> · Propulsé par
-          <a href="#" data-link="https://github.com/luuxis/minecraft-java-core">minecraft-java-core</a> de Luuxis et
-          <a href="#" data-link="https://github.com/bs-community/skinview3d">skinview3d</a>.
-          Non affilié à Mojang ou Microsoft.</p>
+        <div class="packs-layout">
+          <div class="packs-browse">
+            <form class="search" id="pack-search-form" role="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <input id="pack-search" type="search" placeholder="Rechercher un pack (ex : Faithful, PvP, Fresh Animations…)" aria-label="Rechercher un pack de ressources" autocomplete="off">
+            </form>
+            <div class="pack-results" id="pack-results" aria-live="polite"></div>
+            <button class="chip more" id="pack-more" hidden>Voir plus</button>
+          </div>
+          <aside class="my-packs">
+            <div class="my-head">
+              <h3>Mes packs</h3>
+              <button class="link-btn" id="btn-packs-folder">Ouvrir le dossier</button>
+            </div>
+            <p class="hint">Activés = utilisés en jeu. Le plus haut est prioritaire.</p>
+            <div id="my-packs-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Paramètres -->
+      <section class="page" id="view-settings" hidden>
+        <div class="page-head"><h2>Paramètres</h2></div>
+        <div class="settings-grid">
+          <div class="card">
+            <h3>Jeu</h3>
+            <label for="ram" class="field-label">Mémoire allouée au jeu : <strong id="ram-value">4 Go</strong></label>
+            <input id="ram" type="range" min="2" max="16" step="1" value="4">
+            <p class="hint">4 à 6 Go suffisent pour du vanilla. N'alloue pas plus de la moitié de la RAM de ton PC.</p>
+          </div>
+          <div class="card">
+            <h3>Launcher</h3>
+            <label class="check"><input type="checkbox" id="close-on-launch" checked> Fermer le launcher quand le jeu démarre</label>
+            <p class="hint">La musique se règle avec le bouton 🔊 en haut à droite. F11 : plein écran.</p>
+          </div>
+          <div class="card">
+            <h3>Compte</h3>
+            <p class="hint" id="settings-account">Non connecté</p>
+            <div class="row"><button class="chip danger" id="btn-logout" hidden>Se déconnecter</button></div>
+          </div>
+          <div class="card">
+            <h3>Dossiers</h3>
+            <div class="row">
+              <button class="chip" id="btn-folder2">Dossier du jeu</button>
+              <button class="chip" id="btn-packs-folder2">Dossier des packs</button>
+            </div>
+          </div>
+          <div class="card wide">
+            <h3>À propos</h3>
+            <p class="credits">Launcher MineDiscover v<span id="app-version"></span> · Propulsé par
+              <a href="#" data-link="https://github.com/luuxis/minecraft-java-core">minecraft-java-core</a> de Luuxis,
+              <a href="#" data-link="https://github.com/bs-community/skinview3d">skinview3d</a> et
+              <a href="#" data-link="https://modrinth.com">Modrinth</a>.
+              Code source : <a href="#" data-link="https://github.com/martinmattis555-collab/minediscover-launcher">GitHub</a>.
+              Non affilié à Mojang ou Microsoft.</p>
+          </div>
+        </div>
       </section>
 
       <!-- Skin 3D du joueur -->

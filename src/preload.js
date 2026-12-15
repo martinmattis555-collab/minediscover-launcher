@@ -28,6 +28,13 @@ contextBridge.exposeInMainWorld('launcher', {
 
   serverStatus: () => ipcRenderer.invoke('server:status'),
 
+  searchPacks: (q) => ipcRenderer.invoke('packs:search', q),
+  installPack: (hit) => ipcRenderer.invoke('packs:install', hit),
+  listPacks: () => ipcRenderer.invoke('packs:list'),
+  togglePack: (file, on) => ipcRenderer.invoke('packs:toggle', file, on),
+  removePack: (file) => ipcRenderer.invoke('packs:remove', file),
+  openPacksFolder: () => ipcRenderer.send('open:packsFolder'),
+
   launch: () => ipcRenderer.invoke('game:launch'),
   onUpdate: on('update:status'),
   installUpdate: () => ipcRenderer.send('update:install'),
