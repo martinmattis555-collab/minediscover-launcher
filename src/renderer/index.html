@@ -35,13 +35,14 @@
       <!-- Décor -->
       <div class="scene" id="scene" aria-hidden="true">
         <div class="stage">
-          <!-- Plan 1 : le ciel et le soleil (ton fond d'origine) -->
+          <!-- Plan 1 : le ciel, le soleil et la lune (cycle jour / nuit) -->
           <div class="layer l-sky">
-            <div class="tint"></div>
-            <div id="stars"></div>
+            <div class="night"><div id="stars"></div><div class="shoot sh1"></div><div class="shoot sh2"></div></div>
+            <div class="moon-glow"></div>
+            <div class="moon"></div>
             <div class="sun-rays"></div>
             <div class="sun-glow"></div>
-            <div class="shoot sh1"></div><div class="shoot sh2"></div>
+            <div class="sun"></div>
           </div>
           <!-- Plan 2 : nuages et oiseaux -->
           <div class="layer l-clouds">
@@ -165,6 +166,7 @@
             <h3>Launcher</h3>
             <label class="check"><input type="checkbox" id="close-on-launch" checked> Cacher le launcher pendant que je joue</label>
             <label class="check"><input type="checkbox" id="startup-sound" checked> Son à l'ouverture du launcher</label>
+            <label class="check"><input type="checkbox" id="day-night" checked> Cycle jour / nuit sur le fond (sinon : coucher de soleil fixe)</label>
             <p class="hint">La musique se règle avec le bouton 🔊 en haut à droite. F11 : plein écran.</p>
           </div>
           <div class="card">

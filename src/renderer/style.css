@@ -18,26 +18,34 @@ a:hover { color: #FFE7A8; }
 
 /* Zone principale + décor */
 .main { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-.scene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; container-type: size; background: #2A1F55; --mx: 0; --my: 0; }
+.scene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; container-type: size; background: #2A1F55; --mx: 0; --my: 0;
+  /* Valeurs du cycle jour / nuit (mises à jour par app.js) — ici : ton coucher de soleil d'origine */
+  --s0: #34225c; --s1: #9d4963; --s2: #de7f63; --s3: #e58963;
+  --sx: 50%; --sy: 79.9%; --sd: 33.7%; --sunf: none; --mox: 50%; --moy: 120%; --mod: 16%;
+  --rays: 1; --glow: 1; --mglow: 0; --stars: .35; --birds: 1; --flies: .8; --fog: 1;
+  --mb: 1; --ms: 1; --mh: 0deg; --cb: 1; --cs: 1; }
 
 /* Le décor : ton fond d'origine découpé en plans (ciel, montagnes, premier plan)
    qui bougent à des vitesses différentes. La scène garde le format 16:9 de l'image. */
 .stage { position: absolute; left: 50%; bottom: -40px; width: max(100cqw + 80px, (100cqh + 80px) * 16 / 9); aspect-ratio: 16 / 9; translate: -50% 0; }
 .layer { position: absolute; inset: 0; background: center / 100% 100% no-repeat; image-rendering: pixelated; will-change: transform; }
-.l-sky    { background-image: url(assets/fond-ciel.png);      transform: translate3d(calc(var(--mx) * -8px),  calc(var(--my) * -4px), 0); }
-.l-clouds { transform: translate3d(calc(var(--mx) * -14px), calc(var(--my) * -6px), 0); }
-.l-mid    { background-image: url(assets/fond-montagnes.png); transform: translate3d(calc(var(--mx) * -20px), calc(var(--my) * -8px), 0); }
-.l-fog    { transform: translate3d(calc(var(--mx) * -26px), calc(var(--my) * -9px), 0); image-rendering: auto; }
-.l-front  { background-image: url(assets/fond-avant.png);     transform: translate3d(calc(var(--mx) * -34px), calc(var(--my) * -12px), 0); }
+.l-sky    { background: linear-gradient(180deg, var(--s0) 0%, var(--s1) 40%, var(--s2) 75%, var(--s3) 82%, var(--s3) 100%); transform: translate3d(calc(var(--mx) * -8px),  calc(var(--my) * -4px), 0); }
+.l-clouds { filter: brightness(var(--cb)) saturate(var(--cs)); transform: translate3d(calc(var(--mx) * -14px), calc(var(--my) * -6px), 0); }
+.l-mid    { background-image: url(assets/fond-montagnes.png); filter: brightness(var(--mb)) saturate(var(--ms)) hue-rotate(var(--mh)); transform: translate3d(calc(var(--mx) * -20px), calc(var(--my) * -8px), 0); }
+.l-fog    { opacity: var(--fog); transform: translate3d(calc(var(--mx) * -26px), calc(var(--my) * -9px), 0); image-rendering: auto; }
+.l-front  { background-image: url(assets/fond-avant.png);     filter: brightness(calc(var(--mb) * .92 + .08)) saturate(var(--ms)) hue-rotate(var(--mh)); transform: translate3d(calc(var(--mx) * -34px), calc(var(--my) * -12px), 0); }
 .l-front::after { content: ''; position: absolute; left: 0; right: 0; top: 99.5%; height: 60px; background: #321A34; }
 
 /* Ciel : couleurs qui respirent, étoiles, soleil */
-.tint { position: absolute; inset: 0; background: linear-gradient(180deg, #3A1F8A77 0%, #3A1F8A00 52%), radial-gradient(circle at 50% 79.4%, #FF6A4A3D, #FF6A4A00 55%); animation: bg-breathe 16s ease-in-out infinite alternate; }
+.night { position: absolute; inset: 0; opacity: var(--stars); }
+.sun, .moon { position: absolute; left: var(--sx); top: var(--sy); width: var(--sd); aspect-ratio: 1; translate: -50% -50%; background: url(assets/soleil.svg) center / 100% 100% no-repeat; image-rendering: pixelated; filter: var(--sunf); }
+.moon { left: var(--mox); top: var(--moy); width: var(--mod); background-image: url(assets/lune.svg); filter: drop-shadow(0 0 18px #CFE0FF55); }
+.moon-glow { position: absolute; left: var(--mox); top: var(--moy); width: 60%; aspect-ratio: 1; translate: -50% -50%; opacity: var(--mglow); background: radial-gradient(circle closest-side, #B8C8FF33, #8FA2FF14 45%, #8FA2FF00 100%); mix-blend-mode: screen; }
 .star { position: absolute; background: #fff; animation: tw ease-in-out infinite; }
 .star.big { box-shadow: 3px 0 #fff9, -3px 0 #fff9, 0 3px #fff9, 0 -3px #fff9, 6px 0 #fff3, -6px 0 #fff3, 0 6px #fff3, 0 -6px #fff3; }
-.sun-glow, .sun-rays { position: absolute; left: 50%; top: 79.4%; aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; image-rendering: auto; }
-.sun-glow { width: 86%; background: radial-gradient(circle closest-side, #FFE9B066 0%, #FFB86A4D 40%, #FF7E5A26 62%, #FF7E5A00 100%); animation: bg-pulse 7s ease-in-out infinite; }
-.sun-rays { width: 130%; background: repeating-conic-gradient(from 0deg, #FFE7AE26 0deg 4deg, #FFE7AE00 4deg 9deg, #FFD08A17 9deg 11deg, #FFD08A00 11deg 18deg);
+.sun-glow, .sun-rays { position: absolute; left: var(--sx); top: var(--sy); aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; image-rendering: auto; }
+.sun-glow { opacity: var(--glow); width: 86%; background: radial-gradient(circle closest-side, #FFE9B066 0%, #FFB86A4D 40%, #FF7E5A26 62%, #FF7E5A00 100%); animation: bg-pulse 7s ease-in-out infinite; }
+.sun-rays { opacity: var(--rays); width: 130%; background: repeating-conic-gradient(from 0deg, #FFE7AE26 0deg 4deg, #FFE7AE00 4deg 9deg, #FFD08A17 9deg 11deg, #FFD08A00 11deg 18deg);
   -webkit-mask: radial-gradient(circle closest-side, #0000 0 25%, #000 31%, #0007 55%, #0000 100%); mask: radial-gradient(circle closest-side, #0000 0 25%, #000 31%, #0007 55%, #0000 100%);
   animation: bg-spin 120s linear infinite; will-change: transform; }
 .shoot { position: absolute; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, #fff0); opacity: 0; filter: drop-shadow(0 0 4px #fff); }
@@ -52,6 +60,7 @@ a:hover { color: #FFE7A8; }
 .t3 { top: 38%; animation-duration: 120s; animation-delay: -75s; }  .t3 .cloud { width: 224px; opacity: .5; }
 .t4 { top: 47%; animation-duration: 260s; animation-delay: -200s; } .t4 .cloud { width: 96px; opacity: .4; }
 .birds { position: absolute; inset: 0; animation: bg-fly 48s linear infinite 6s; opacity: 0; }
+.l-clouds .birds { filter: opacity(var(--birds)); }
 .birds.b2 { animation-duration: 71s; animation-delay: 30s; }
 .flock { position: absolute; left: 0; top: 33%; }
 .b2 .flock { top: 22%; scale: .7; }
@@ -67,7 +76,7 @@ a:hover { color: #FFE7A8; }
 .fog.f2 { top: 84%; height: 8%; opacity: .7; animation-duration: 110s; animation-direction: reverse; }
 
 /* Braises et lucioles au premier plan */
-#flies { position: absolute; inset: 0; }
+#flies { position: absolute; inset: 0; opacity: var(--flies); }
 .fly { position: absolute; width: 4px; height: 4px; border-radius: 1px; background: #FFE08A; box-shadow: 0 0 8px 2px #FFC85A88; animation: rise ease-in infinite; }
 .fly.pink { background: #FFB3D9; box-shadow: 0 0 8px 2px #FF7ABF88; }
 .fly.small { width: 3px; height: 3px; }

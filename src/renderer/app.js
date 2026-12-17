@@ -377,6 +377,9 @@ async function setupSettings(limits) {
   $('ram-value').textContent = s.ram + ' Go';
   ram.oninput = () => { $('ram-value').textContent = ram.value + ' Go'; };
   ram.onchange = () => L.setSettings({ ram: ram.value });
+  dayNight = s.dayNight !== false;
+  $('day-night').checked = dayNight;
+  $('day-night').onchange = () => { dayNight = $('day-night').checked; L.setSettings({ dayNight }); };
   $('startup-sound').checked = s.startupSound !== false;
   $('startup-sound').onchange = () => L.setSettings({ startupSound: $('startup-sound').checked });
   $('close-on-launch').checked = s.closeOnLaunch !== false;
@@ -579,11 +582,81 @@ function makeFireflies() {
   }
 }
 
+// ── Cycle jour / nuit ────────────────────────────────────────
+// Un cycle complet dure CYCLE_MS. Le launcher s'ouvre au coucher du soleil
+// (comme ton fond d'origine), puis la lune se lève, la nuit passe, le soleil revient…
+const CYCLE_MS = 4 * 60 * 1000;
+const START_ANGLE = 0.86 * Math.PI;   // soleil bas, en train de descendre
+const HORIZON = 79.9;                  // hauteur de l'horizon dans le décor (en %)
+let dayNight = true;
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// Couleurs du ciel selon la hauteur du soleil (1 = midi, 0 = horizon, -1 = minuit)
+const SKY = [
+  [-1.0, ['#04061a', '#0a1134', '#1a2552', '#1f2a5a']],
+  [-0.45, ['#060a20', '#10183c', '#233062', '#2a3468']],
+  [-0.15, ['#160f3a', '#3e2560', '#7a3e6a', '#844670']],
+  [0.03, ['#34225c', '#9d4963', '#de7f63', '#e58963']],
+  [0.22, ['#3b3f8f', '#b56a86', '#f4a877', '#f7b07c']],
+  [0.5, ['#3a62c6', '#7ea8e6', '#f2d6b4', '#f6dcb8']],
+  [1.0, ['#2f6fd6', '#6fa8ec', '#b9ddfb', '#c4e3fc']]
+].map(([h, c]) => [h, c.map(hex)]);
+// Réglages des montagnes et des nuages : [luminosité, saturation, teinte, nuages lum., nuages sat.]
+const LAND = [[-1, [.36, .75, 20, .38, .7]], [-.45, [.42, .8, 15, .45, .75]], [-.15, [.68, .95, 0, .72, .95]], [.03, [1, 1, 0, 1, 1]],
+  [.22, [1.08, .95, -8, 1.12, .9]], [.5, [1.2, .82, -22, 1.35, .6]], [1, [1.28, .76, -30, 1.45, .5]]];
+
+const lerp = (a, b, t) => a + (b - a) * t;
+function sample(table, h) {
+  for (let i = 1; i < table.length; i++) {
+    if (h <= table[i][0]) {
+      const [h0, v0] = table[i - 1], [h1, v1] = table[i];
+      const t = (h - h0) / (h1 - h0);
+      return v0.map((v, k) => Array.isArray(v) ? v.map((x, j) => lerp(x, v1[k][j], t)) : lerp(v, v1[k], t));
+    }
+  }
+  return table[table.length - 1][1];
+}
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
+
+function dayNightVars(now) {
+  const angle = dayNight ? START_ANGLE + (now / CYCLE_MS) * 2 * Math.PI : 0.985 * Math.PI;
+  const h = Math.sin(angle);                // hauteur du soleil
+  const v = {};
+  const sky = sample(SKY, h);
+  ['--s0', '--s1', '--s2', '--s3'].forEach((k, i) => { v[k] = rgb(sky[i]); });
+  const [mb, ms, mh, cb, cs] = sample(LAND, h);
+  Object.assign(v, { '--mb': mb.toFixed(3), '--ms': ms.toFixed(3), '--mh': mh.toFixed(1) + 'deg', '--cb': cb.toFixed(3), '--cs': cs.toFixed(3) });
+  // Soleil : monte et descend au centre, plus gros près de l'horizon
+  // (sous l'horizon, il plonge vite pour ne plus dépasser des montagnes)
+  const sunUp = Math.max(0, h);
+  v['--sy'] = (h >= 0 ? HORIZON - 56 * h : HORIZON + 320 * Math.min(-h, 0.3)).toFixed(2) + '%';
+  v['--sx'] = (50 + 13 * sunUp).toFixed(2) + '%';   // glisse un peu vers la droite en journée
+  v['--sd'] = (17 + 16.7 * Math.pow(1 - sunUp, 2)).toFixed(2) + '%';
+  // plus pâle et lumineux en plein jour, orangé près de l'horizon
+  v['--sunf'] = `saturate(${(1 - 0.45 * sunUp).toFixed(3)}) brightness(${(1 + 0.12 * sunUp).toFixed(3)})`;
+  // Lune : à l'opposé du soleil
+  const m = -h, moonUp = Math.max(0, m);
+  v['--moy'] = (m >= 0 ? HORIZON - 56 * m : HORIZON + 320 * Math.min(-m, 0.3)).toFixed(2) + '%';
+  v['--mox'] = (50 + 13 * moonUp).toFixed(2) + '%';
+  v['--mod'] = (10 + 7 * Math.pow(1 - moonUp, 2)).toFixed(2) + '%';
+  // Lumières et ambiance
+  v['--rays'] = (h > -0.08 ? clamp(1 - Math.abs(h - 0.12) / 0.5) : 0).toFixed(3);
+  v['--glow'] = clamp((h + 0.12) / 0.2).toFixed(3);
+  v['--mglow'] = clamp((m + 0.05) / 0.25).toFixed(3);
+  v['--stars'] = clamp((-h + 0.12) / 0.32).toFixed(3);
+  v['--birds'] = clamp((h + 0.02) / 0.15).toFixed(3);
+  v['--flies'] = (0.35 + 0.65 * clamp((-h + 0.2) / 0.4)).toFixed(3);
+  v['--fog'] = (h > 0 ? lerp(1, 0.45, clamp(h / 0.6)) : lerp(1, 0.3, clamp(-h / 0.4))).toFixed(3);
+  return v;
+}
+
 // Effet de profondeur : les plans suivent la souris en douceur,
 // avec un léger balancement de « caméra » quand elle ne bouge pas.
 function setupParallax() {
   const scene = $('scene');
-  let tx = 0, ty = 0, cx = 0, cy = 0, lastX = null, lastY = null;
+  let tx = 0, ty = 0, cx = 0, cy = 0, lastX = null, lastY = null, lastSky = 0, t0 = null;
+  const last = {};
   document.querySelector('.main').addEventListener('mousemove', (e) => {
     tx = e.clientX / window.innerWidth * 2 - 1;
     ty = e.clientY / window.innerHeight * 2 - 1;
@@ -595,6 +668,13 @@ function setupParallax() {
     const x = cx.toFixed(3), y = cy.toFixed(3);
     if (x !== lastX) { scene.style.setProperty('--mx', x); lastX = x; }
     if (y !== lastY) { scene.style.setProperty('--my', y); lastY = y; }
+    // Cycle jour / nuit, mis à jour ~20 fois par seconde
+    if (t0 === null) t0 = t;
+    if (t - lastSky > 50) {
+      lastSky = t;
+      const v = dayNightVars(t - t0);
+      for (const k in v) if (last[k] !== v[k]) { scene.style.setProperty(k, v[k]); last[k] = v[k]; }
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

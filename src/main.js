@@ -199,7 +199,7 @@ ipcMain.handle('app:info', () => ({
 }));
 
 // ── Réglages ─────────────────────────────────────────────────
-const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, newsSeen: 0 };
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, newsSeen: 0 };
 const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
 
 ipcMain.handle('settings:get', () => loadSettings());
@@ -209,6 +209,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   s.musicOn = s.musicOn !== false;
   s.closeOnLaunch = s.closeOnLaunch !== false;
   s.startupSound = s.startupSound !== false;
+  s.dayNight = s.dayNight !== false;
   s.newsSeen = Math.max(0, parseInt(s.newsSeen, 10) || 0);
   s.musicVolume = Math.min(100, Math.max(0, parseInt(s.musicVolume, 10) || 0));
   fs.mkdirSync(userDir, { recursive: true });
