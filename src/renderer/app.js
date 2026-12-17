@@ -583,12 +583,30 @@ function makeFireflies() {
 }
 
 // ── Cycle jour / nuit ────────────────────────────────────────
-// Un cycle complet dure CYCLE_MS. Le launcher s'ouvre au coucher du soleil
-// (comme ton fond d'origine), puis la lune se lève, la nuit passe, le soleil revient…
+// Un cycle complet dure CYCLE_MS. Le soleil arrive par le haut, descend et se couche
+// derrière les montagnes ; puis la lune arrive par le haut, descend et se couche, etc.
+// Le launcher s'ouvre peu avant le coucher du soleil (ton fond d'origine).
 const CYCLE_MS = 4 * 60 * 1000;
-const START_ANGLE = 0.86 * Math.PI;   // soleil bas, en train de descendre
-const HORIZON = 79.9;                  // hauteur de l'horizon dans le décor (en %)
+const START = 0.34;          // position de départ dans le cycle (0 → 1)
+const SUNSET = 0.40;         // instant où le soleil touche l'horizon (comme ton fond)
+const HORIZON = 79.9;        // hauteur de l'horizon dans le décor (en %)
 let dayNight = true;
+
+// Hauteur « lumineuse » du ciel au fil du cycle (1 = plein jour, 0 = coucher, -1 = nuit noire)
+const LIGHT = [[0, .65], [.10, .95], [.25, .55], [.40, .03], [.46, -.15], [.55, -.45], [.72, -1], [.88, -.5], [.94, -.15], [.97, .05], [1, .65]];
+function light(p) {
+  for (let i = 1; i < LIGHT.length; i++) if (p <= LIGHT[i][0]) {
+    const [p0, a] = LIGHT[i - 1], [p1, b] = LIGHT[i], t = (p - p0) / (p1 - p0);
+    return a + (b - a) * (t * t * (3 - 2 * t));
+  }
+  return LIGHT[0][1];
+}
+// Trajet d'un astre sur sa moitié de cycle (q de 0 à 1) : arrive du haut, touche l'horizon à 80 %, disparaît
+function body(q) {
+  const top = -22;                                   // au-dessus du ciel visible
+  if (q <= 0.8) { const t = q / 0.8; return top + (HORIZON - top) * (t * (2 - t) * 0.35 + t * 0.65); }
+  return HORIZON + (q - 0.8) / 0.2 * 32;             // passe sous les montagnes
+}
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 // Couleurs du ciel selon la hauteur du soleil (1 = midi, 0 = horizon, -1 = minuit)
@@ -620,30 +638,36 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
 
 function dayNightVars(now) {
-  const angle = dayNight ? START_ANGLE + (now / CYCLE_MS) * 2 * Math.PI : 0.985 * Math.PI;
-  const h = Math.sin(angle);                // hauteur du soleil
+  const p = dayNight ? (START + now / CYCLE_MS) % 1 : SUNSET;
+  const h = light(p);
   const v = {};
   const sky = sample(SKY, h);
   ['--s0', '--s1', '--s2', '--s3'].forEach((k, i) => { v[k] = rgb(sky[i]); });
   const [mb, ms, mh, cb, cs] = sample(LAND, h);
   Object.assign(v, { '--mb': mb.toFixed(3), '--ms': ms.toFixed(3), '--mh': mh.toFixed(1) + 'deg', '--cb': cb.toFixed(3), '--cs': cs.toFixed(3) });
-  // Soleil : monte et descend au centre, plus gros près de l'horizon
-  // (sous l'horizon, il plonge vite pour ne plus dépasser des montagnes)
-  const sunUp = Math.max(0, h);
-  v['--sy'] = (h >= 0 ? HORIZON - 56 * h : HORIZON + 320 * Math.min(-h, 0.3)).toFixed(2) + '%';
-  v['--sx'] = (50 + 13 * sunUp).toFixed(2) + '%';   // glisse un peu vers la droite en journée
-  v['--sd'] = (17 + 16.7 * Math.pow(1 - sunUp, 2)).toFixed(2) + '%';
-  // plus pâle et lumineux en plein jour, orangé près de l'horizon
-  v['--sunf'] = `saturate(${(1 - 0.45 * sunUp).toFixed(3)}) brightness(${(1 + 0.12 * sunUp).toFixed(3)})`;
-  // Lune : à l'opposé du soleil
-  const m = -h, moonUp = Math.max(0, m);
-  v['--moy'] = (m >= 0 ? HORIZON - 56 * m : HORIZON + 320 * Math.min(-m, 0.3)).toFixed(2) + '%';
-  v['--mox'] = (50 + 13 * moonUp).toFixed(2) + '%';
-  v['--mod'] = (10 + 7 * Math.pow(1 - moonUp, 2)).toFixed(2) + '%';
+
+  // Soleil : première moitié du cycle (normalisée pour toucher l'horizon à SUNSET)
+  const qs = p < 0.5 ? (p / SUNSET) * 0.8 : 2;
+  const sy = qs <= 1 ? body(qs) : 200;
+  const sunAlt = clamp((HORIZON - sy) / 70);          // 0 à l'horizon, 1 tout en haut
+  v['--sy'] = sy.toFixed(2) + '%';
+  v['--sx'] = (50 + 13 * sunAlt).toFixed(2) + '%';
+  v['--sd'] = (17 + 16.7 * Math.pow(1 - sunAlt, 2)).toFixed(2) + '%';
+  v['--sunf'] = `saturate(${(1 - 0.45 * sunAlt).toFixed(3)}) brightness(${(1 + 0.12 * sunAlt).toFixed(3)})`;
+  const sunVis = sy < HORIZON + 22 ? 1 : 0;
+
+  // Lune : seconde moitié du cycle, même trajet
+  const qm = p >= 0.5 ? ((p - 0.5) / SUNSET) * 0.8 : 2;
+  const my = qm <= 1 ? body(qm) : 200;
+  const moonAlt = clamp((HORIZON - my) / 70);
+  v['--moy'] = my.toFixed(2) + '%';
+  v['--mox'] = (50 + 13 * moonAlt).toFixed(2) + '%';
+  v['--mod'] = (10 + 7 * Math.pow(1 - moonAlt, 2)).toFixed(2) + '%';
+
   // Lumières et ambiance
-  v['--rays'] = (h > -0.08 ? clamp(1 - Math.abs(h - 0.12) / 0.5) : 0).toFixed(3);
-  v['--glow'] = clamp((h + 0.12) / 0.2).toFixed(3);
-  v['--mglow'] = clamp((m + 0.05) / 0.25).toFixed(3);
+  v['--rays'] = (sunVis * clamp(1 - Math.abs(h - 0.12) / 0.5)).toFixed(3);
+  v['--glow'] = (sunVis * clamp((h + 0.15) / 0.2)).toFixed(3);
+  v['--mglow'] = (my < HORIZON + 15 ? clamp((-h + 0.1) / 0.3) : 0).toFixed(3);
   v['--stars'] = clamp((-h + 0.12) / 0.32).toFixed(3);
   v['--birds'] = clamp((h + 0.02) / 0.15).toFixed(3);
   v['--flies'] = (0.35 + 0.65 * clamp((-h + 0.2) / 0.4)).toFixed(3);
