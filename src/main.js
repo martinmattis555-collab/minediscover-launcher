@@ -30,7 +30,10 @@ function createSplash() {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   splash.setMenu(null);
-  splash.loadFile(path.join(__dirname, 'renderer/splash.html'));
+  const st = loadSettings();
+  splash.loadFile(path.join(__dirname, 'renderer/splash.html'), {
+    query: { sound: st.startupSound ? '1' : '0', vol: String(Math.max(0.15, Math.min(1, (st.musicVolume || 40) / 100 + 0.25))) }
+  });
   splash.once('ready-to-show', () => { if (splash) splash.show(); });
   splash.on('closed', () => { splash = null; });
 }
@@ -196,7 +199,7 @@ ipcMain.handle('app:info', () => ({
 }));
 
 // ── Réglages ─────────────────────────────────────────────────
-const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true };
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, newsSeen: 0 };
 const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
 
 ipcMain.handle('settings:get', () => loadSettings());
@@ -205,6 +208,8 @@ ipcMain.handle('settings:set', (_e, patch) => {
   s.ram = Math.min(config.ram.max, Math.max(config.ram.min, parseInt(s.ram, 10) || config.ram.default));
   s.musicOn = s.musicOn !== false;
   s.closeOnLaunch = s.closeOnLaunch !== false;
+  s.startupSound = s.startupSound !== false;
+  s.newsSeen = Math.max(0, parseInt(s.newsSeen, 10) || 0);
   s.musicVolume = Math.min(100, Math.max(0, parseInt(s.musicVolume, 10) || 0));
   fs.mkdirSync(userDir, { recursive: true });
   fs.writeFileSync(settingsFile, JSON.stringify(s, null, 2));
@@ -256,6 +261,27 @@ ipcMain.on('auth:cancel', () => auth.cancelDeviceLogin());
 ipcMain.on('auth:copy', (_e, code) => clipboard.writeText(String(code)));
 
 ipcMain.handle('auth:logout', () => { clearAccount(); return { ok: true }; });
+
+// ── Actualités publiées sur le site (Admin → Actualités) ─────
+ipcMain.handle('site:news', async () => {
+  try {
+    const res = await fetch(`${config.site}/ajax.php?a=launcher.news`, {
+      headers: { 'User-Agent': `MineDiscoverLauncher/${app.getVersion()}`, Accept: 'application/json' }
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.error) return { error: json.error || `Site injoignable (${res.status})` };
+    const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    const clean = (list) => (Array.isArray(list) ? list : []).slice(0, 30).map((n) => ({
+      id: Number(n.id) || 0, type: n.type === 'event' ? 'event' : 'news',
+      title: str(n.title, 160), excerpt: str(n.excerpt, 300), body: str(n.body, 6000),
+      date: str(n.date, 30), start: str(n.start, 30), end: str(n.end, 30), pinned: !!n.pinned,
+      url: /^https:\/\/[^/]*minediscover\.fr\//.test(n.url || '') ? n.url : ''
+    }));
+    return { news: clean(json.news), events: clean(json.events) };
+  } catch {
+    return { error: 'Site injoignable.' };
+  }
+});
 
 // ── Profil sur le site (rôles + Astrals) ─────────────────────
 ipcMain.handle('site:profile', async (_e, name) => {

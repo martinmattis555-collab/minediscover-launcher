@@ -50,6 +50,8 @@ function showView(view) {
   document.querySelectorAll('.nav[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('view-home').hidden = view !== 'home';
   $('view-packs').hidden = view !== 'packs';
+  $('view-news').hidden = view !== 'news';
+  if (view === 'news') markNewsSeen();
   $('view-settings').hidden = view !== 'settings';
   $('skin-wrap').hidden = !(view === 'home' && skinReady);
   if (view === 'packs') openPacks();
@@ -153,6 +155,104 @@ function confirmDelete(btn) {
   setTimeout(() => { delete btn.dataset.armed; btn.textContent = '×'; btn.title = 'Supprimer'; }, 2500);
   return false;
 }
+
+// ── Actualités (publiées sur minediscover.fr) ────────────────
+let newsSeen = 0, newsMax = 0, newsData = { news: [], events: [] };
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function frDate(s, withTime) {
+  const d = new Date(String(s || '').replace(' ', 'T'));
+  if (isNaN(d)) return '';
+  const base = `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`;
+  return withTime ? `${base} à ${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}` : base;
+}
+function whenText(n) {
+  if (n.type !== 'event') return frDate(n.date);
+  const s = frDate(n.start, true), e = n.end ? frDate(n.end, true) : '';
+  if (e && frDate(n.start) === frDate(n.end)) return `Le ${frDate(n.start)} de ${s.split(' à ')[1]} à ${e.split(' à ')[1]}`;
+  return e ? `Du ${s} au ${e}` : `Le ${s}`;
+}
+
+async function loadNews() {
+  const r = await L.siteNews();
+  if (r.error) { if (!newsData.news.length && !newsData.events.length) renderNews(r.error); return; }
+  newsData = r;
+  newsMax = Math.max(0, ...r.news.map((n) => n.id), ...r.events.map((n) => n.id));
+  renderNews();
+}
+
+function newsCard(n, compact) {
+  const b = document.createElement('button');
+  b.className = 'ncard' + (n.type === 'event' ? ' event' : '');
+  const tag = document.createElement('span');
+  tag.className = 'tag-type' + (n.type === 'event' ? ' event' : n.pinned ? ' pin' : '');
+  tag.textContent = n.type === 'event' ? 'Événement' : n.pinned ? 'À la une' : 'Nouveauté';
+  const t = document.createElement('div'); t.className = 't'; t.textContent = n.title;
+  const w = document.createElement('div'); w.className = 'when'; w.textContent = whenText(n);
+  b.append(tag, t, w);
+  { const x = document.createElement('div'); x.className = 'x'; x.textContent = n.excerpt; b.append(x); }
+  if (n.id > newsSeen) { const nw = document.createElement('span'); nw.className = 'new'; nw.textContent = 'NOUVEAU'; b.append(nw); }
+  b.onclick = () => openNews(n);
+  return b;
+}
+
+function renderNews(error) {
+  const { news, events } = newsData;
+  $('events-section').hidden = !events.length;
+  $('events-list').replaceChildren(...events.map((n) => newsCard(n)));
+  $('news-title').hidden = !events.length;
+  $('news-list').replaceChildren(...(news.length ? news.map((n) => newsCard(n)) : [note(error || 'Aucune actualité pour le moment.')]));
+  // Accueil : les 2 plus récentes (événement à venir en premier)
+  const top = [...events.slice(0, 1), ...news].slice(0, 2);
+  $('home-news').hidden = !top.length;
+  $('home-news-list').replaceChildren(...top.map((n) => newsCard(n, true)));
+  $('news-dot').hidden = !(newsMax > newsSeen);
+}
+
+function markNewsSeen() {
+  if (newsMax > newsSeen) {
+    newsSeen = newsMax;
+    L.setSettings({ newsSeen });
+    $('news-dot').hidden = true;
+    setTimeout(renderNews, 4000); // les badges « NOUVEAU » restent visibles quelques secondes
+  }
+}
+
+// Mise en forme sûre : paragraphes, **gras**, liens https (aucun HTML)
+function formatBody(text, box) {
+  box.replaceChildren();
+  String(text || '').split(/\n{2,}/).forEach((para) => {
+    const p = document.createElement('p');
+    para.split(/(\*\*[^*]+\*\*|https:\/\/[^\s)]+)/).forEach((part, i, arr) => {
+      if (!part) return;
+      if (/^\*\*[^*]+\*\*$/.test(part)) { const s = document.createElement('strong'); s.textContent = part.slice(2, -2); p.append(s); }
+      else if (/^https:\/\//.test(part)) { const a = document.createElement('a'); a.href = '#'; a.textContent = part; a.onclick = (e) => { e.preventDefault(); L.openLink(part); }; p.append(a); }
+      else part.split('\n').forEach((line, k) => { if (k) p.append(document.createElement('br')); p.append(line); });
+    });
+    box.append(p);
+  });
+}
+
+function openNews(n) {
+  $('nr-type').className = 'tag-type' + (n.type === 'event' ? ' event' : '');
+  $('nr-type').textContent = n.type === 'event' ? 'Événement' : 'Nouveauté';
+  $('nr-title').textContent = n.title;
+  $('nr-date').textContent = whenText(n);
+  formatBody(n.body || n.excerpt, $('nr-body'));
+  $('nr-site').hidden = !n.url;
+  $('nr-site').onclick = () => L.openLink(n.url);
+  $('news-modal').hidden = false;
+}
+$('nr-close').onclick = () => { $('news-modal').hidden = true; };
+$('news-modal').onclick = (e) => { if (e.target === $('news-modal')) $('news-modal').hidden = true; };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('news-modal').hidden = true; });
+$('btn-all-news').onclick = () => showView('news');
+
+(async () => {
+  const s = await L.getSettings();
+  newsSeen = s.newsSeen || 0;
+  loadNews();
+  setInterval(() => { if (!document.hidden) loadNews(); }, 5 * 60 * 1000);
+})();
 
 // ── Statut du serveur ────────────────────────────────────────
 async function refreshStatus() {
@@ -277,6 +377,8 @@ async function setupSettings(limits) {
   $('ram-value').textContent = s.ram + ' Go';
   ram.oninput = () => { $('ram-value').textContent = ram.value + ' Go'; };
   ram.onchange = () => L.setSettings({ ram: ram.value });
+  $('startup-sound').checked = s.startupSound !== false;
+  $('startup-sound').onchange = () => L.setSettings({ startupSound: $('startup-sound').checked });
   $('close-on-launch').checked = s.closeOnLaunch !== false;
   $('close-on-launch').onchange = () => L.setSettings({ closeOnLaunch: $('close-on-launch').checked });
 }

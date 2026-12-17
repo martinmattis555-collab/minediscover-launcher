@@ -16,6 +16,10 @@
       <button class="nav active" data-view="home" aria-label="Accueil" title="Accueil">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
       </button>
+      <button class="nav" data-view="news" aria-label="Actualités" title="Actualités">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 01-2-2z"/><path d="M17 9h3v8a2 2 0 01-2 2h-1M8 9h5M8 13h5M8 16h3"/></svg>
+        <span class="dot" id="news-dot" hidden></span>
+      </button>
       <button class="nav" data-view="packs" aria-label="Packs de ressources" title="Packs de ressources">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".6"/></svg>
       </button>
@@ -91,7 +95,35 @@
           <button class="chip link" id="link-shop" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1.5 9h-13z"/><path d="M8 7a4 4 0 018 0"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>Boutique</button>
         </div>
+        <div class="home-news" id="home-news" hidden>
+          <div class="home-news-head"><span>Dernières actus</span><button class="link-btn" id="btn-all-news">Tout voir</button></div>
+          <div class="home-news-list" id="home-news-list"></div>
+        </div>
       </section>
+
+      <!-- Actualités -->
+      <section class="page" id="view-news" hidden>
+        <div class="page-head">
+          <h2>Actualités</h2>
+          <p class="hint">Les nouveautés et événements de MineDiscover, publiés par l'équipe. Aussi sur <a href="#" data-link="https://minediscover.fr/actualites">minediscover.fr</a>.</p>
+        </div>
+        <div class="news-scroll" id="news-scroll">
+          <div class="news-section" id="events-section" hidden><h3>Événements</h3><div class="news-grid" id="events-list"></div></div>
+          <div class="news-section"><h3 id="news-title" hidden>Nouveautés</h3><div class="news-grid" id="news-list"></div></div>
+        </div>
+      </section>
+
+      <!-- Lecture d'une actu -->
+      <div class="modal-bg" id="news-modal" hidden>
+        <article class="modal news-read" role="dialog" aria-labelledby="nr-title">
+          <button class="close" id="nr-close" aria-label="Fermer">×</button>
+          <span class="tag-type" id="nr-type"></span>
+          <h2 id="nr-title"></h2>
+          <div class="nr-date" id="nr-date"></div>
+          <div class="nr-body" id="nr-body"></div>
+          <div class="row center"><button class="chip" id="nr-site">Lire sur le site</button></div>
+        </article>
+      </div>
 
       <!-- Packs de ressources -->
       <section class="page" id="view-packs" hidden>
@@ -132,6 +164,7 @@
           <div class="card">
             <h3>Launcher</h3>
             <label class="check"><input type="checkbox" id="close-on-launch" checked> Cacher le launcher pendant que je joue</label>
+            <label class="check"><input type="checkbox" id="startup-sound" checked> Son à l'ouverture du launcher</label>
             <p class="hint">La musique se règle avec le bouton 🔊 en haut à droite. F11 : plein écran.</p>
           </div>
           <div class="card">

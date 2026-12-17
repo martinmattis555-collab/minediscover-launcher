@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('launcher', {
 
   serverStatus: () => ipcRenderer.invoke('server:status'),
   siteProfile: (name) => ipcRenderer.invoke('site:profile', name),
+  siteNews: () => ipcRenderer.invoke('site:news'),
 
   searchPacks: (q) => ipcRenderer.invoke('packs:search', q),
   installPack: (hit) => ipcRenderer.invoke('packs:install', hit),
