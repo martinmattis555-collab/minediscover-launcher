@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const { Launch, Status } = require('minecraft-java-core');
 const auth = require('./auth');
+const { watchServer } = require('./watch');
+const childProcess = require('child_process');
 const { autoUpdater } = require('electron-updater');
 const config = require('./config');
 
@@ -199,7 +201,7 @@ ipcMain.handle('app:info', () => ({
 }));
 
 // ── Réglages ─────────────────────────────────────────────────
-const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, newsSeen: 0 };
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, quitOnDisconnect: true, newsSeen: 0 };
 const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
 
 ipcMain.handle('settings:get', () => loadSettings());
@@ -210,6 +212,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   s.closeOnLaunch = s.closeOnLaunch !== false;
   s.startupSound = s.startupSound !== false;
   s.dayNight = s.dayNight !== false;
+  s.quitOnDisconnect = s.quitOnDisconnect !== false;
   s.newsSeen = Math.max(0, parseInt(s.newsSeen, 10) || 0);
   s.musicVolume = Math.min(100, Math.max(0, parseInt(s.musicVolume, 10) || 0));
   fs.mkdirSync(userDir, { recursive: true });
@@ -322,11 +325,29 @@ ipcMain.handle('game:launch', async () => {
   if (fresh && !fresh.error) { acc = fresh; saveAccount(acc); }
   else if (!fresh || fresh.errorType !== 'network') return { ok: false, message: authErrorMessage(fresh) };
 
-  const { ram, closeOnLaunch } = loadSettings();
+  const { ram, closeOnLaunch, quitOnDisconnect } = loadSettings();
   const send = (ch, data) => win && !win.isDestroyed() && win.webContents.send(ch, data);
   const launcher = new Launch();
   gameRunning = true;
-  let started = false;
+  let started = false, gameProc = null, stopWatch = () => {};
+
+  // Récupère le processus Java de Minecraft quand la bibliothèque le lance
+  const realSpawn = childProcess.spawn;
+  childProcess.spawn = function (cmd, args, ...rest) {
+    const child = realSpawn.call(this, cmd, args, ...rest);
+    if (Array.isArray(args) && args.includes('--quickPlayMultiplayer')) {
+      gameProc = child;
+      childProcess.spawn = realSpawn;
+      if (quitOnDisconnect) {
+        stopWatch = watchServer({
+          pid: child.pid, host: config.server.host, port: config.server.port,
+          onLeave: () => { try { child.kill(); } catch {} }   // « Déconnexion » en jeu → on ferme Minecraft
+        });
+      }
+    }
+    return child;
+  };
+  const restoreSpawn = () => { if (childProcess.spawn !== realSpawn && !gameProc) childProcess.spawn = realSpawn; };
 
   launcher.on('progress', (done, total) => send('game:progress', { step: 'download', done, total }));
   launcher.on('check', (done, total) => send('game:progress', { step: 'check', done, total }));
@@ -338,17 +359,24 @@ ipcMain.handle('game:launch', async () => {
       send('game:started');
       // Le launcher se cache quand le jeu démarre
       // et réapparaît quand on quitte Minecraft
-      if (win) { if (closeOnLaunch) win.hide(); else win.minimize(); }
+      if (win) {
+        win.webContents.setAudioMuted(true);   // aucun son du launcher pendant le jeu
+        if (closeOnLaunch) win.hide(); else win.minimize();
+      }
     }
   });
   launcher.on('close', () => {
     gameRunning = false;
+    stopWatch(); restoreSpawn();
+    if (win) win.webContents.setAudioMuted(false);
     // Minecraft fermé : le launcher réapparaît
     send('game:closed');
     if (win) { win.show(); win.restore(); win.focus(); }
   });
   launcher.on('error', (err) => {
     gameRunning = false;
+    stopWatch(); childProcess.spawn = realSpawn;
+    if (win) win.webContents.setAudioMuted(false);
     if (win && !win.isVisible()) win.show();
     send('game:error', { message: (err && (err.message || err.error)) || String(err) });
   });

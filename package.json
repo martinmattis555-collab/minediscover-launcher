@@ -1,7 +1,7 @@
 {
   "name": "minediscover-launcher",
   "productName": "MineDiscover",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Launcher officiel du serveur Minecraft MineDiscover",
   "main": "src/main.js",
   "author": "MineDiscover",

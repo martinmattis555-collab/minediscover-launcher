@@ -380,6 +380,8 @@ async function setupSettings(limits) {
   dayNight = s.dayNight !== false;
   $('day-night').checked = dayNight;
   $('day-night').onchange = () => { dayNight = $('day-night').checked; L.setSettings({ dayNight }); };
+  $('quit-on-disconnect').checked = s.quitOnDisconnect !== false;
+  $('quit-on-disconnect').onchange = () => L.setSettings({ quitOnDisconnect: $('quit-on-disconnect').checked });
   $('startup-sound').checked = s.startupSound !== false;
   $('startup-sound').onchange = () => L.setSettings({ startupSound: $('startup-sound').checked });
   $('close-on-launch').checked = s.closeOnLaunch !== false;
@@ -539,18 +541,20 @@ function applyMusic() {
 
 // Fondu doux (pause quand le jeu démarre, reprise quand il se ferme)
 let gamePlaying = false;
+let fadeTimer = null;
 function fadeMusic(toPlay) {
   gamePlaying = !toPlay;
+  clearInterval(fadeTimer);
+  if (!toPlay) { bgm.pause(); return; }   // Minecraft démarre : silence immédiat (la fenêtre va se cacher)
   if (!music.on) return;
-  const target = Math.pow(music.volume / 100, 2);
-  if (toPlay) { bgm.volume = 0; bgm.play().catch(() => {}); }
-  const start = bgm.volume, end = toPlay ? target : 0, t0 = performance.now();
-  const step = (t) => {
-    const k = Math.min(1, (t - t0) / 1500);
-    bgm.volume = start + (end - start) * k;
-    if (k < 1) requestAnimationFrame(step); else if (!toPlay) bgm.pause();
-  };
-  requestAnimationFrame(step);
+  // Retour au launcher : la musique revient en fondu (minuterie, fonctionne même fenêtre cachée)
+  const target = Math.pow(music.volume / 100, 2), t0 = Date.now();
+  bgm.volume = 0; bgm.play().catch(() => {});
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / 1500);
+    bgm.volume = target * k;
+    if (k >= 1) clearInterval(fadeTimer);
+  }, 50);
 }
 
 // ── Décor : lucioles et effet de profondeur ──────────────────
