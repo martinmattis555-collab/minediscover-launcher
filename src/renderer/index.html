@@ -2,35 +2,13 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://textures.minecraft.net https://cdn.modrinth.com; connect-src 'self' https://textures.minecraft.net">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://textures.minecraft.net https://cdn.modrinth.com; connect-src 'self' https://textures.minecraft.net">
   <title>MineDiscover</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
-    <!-- Menu de gauche -->
-    <nav class="sidebar" aria-label="Menu principal">
-      <img class="side-logo" src="assets/logo.png" alt="MineDiscover">
-      <button class="nav active" data-view="home" aria-label="Accueil" title="Accueil">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
-      </button>
-      <button class="nav" data-view="news" aria-label="Actualités" title="Actualités">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 01-2-2z"/><path d="M17 9h3v8a2 2 0 01-2 2h-1M8 9h5M8 13h5M8 16h3"/></svg>
-        <span class="dot" id="news-dot" hidden></span>
-      </button>
-      <button class="nav" data-view="packs" aria-label="Packs de ressources" title="Packs de ressources">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".6"/></svg>
-      </button>
-      <button class="nav" data-view="settings" aria-label="Paramètres" title="Paramètres">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5L7 17M17 17l1.5 1.5M5.5 5.5L7 7"/></svg>
-      </button>
-      <button class="nav" id="btn-folder" aria-label="Dossier du jeu" title="Dossier du jeu">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>
-      </button>
-    </nav>
-
     <main class="main">
       <!-- Décor -->
       <div class="scene" id="scene" aria-hidden="true">
@@ -64,7 +42,35 @@
 
       <!-- Barre du haut (sert aussi à déplacer la fenêtre) -->
       <header class="topbar">
-        <span class="tag">MINECRAFT JAVA · VANILLA <span id="mc-version"></span></span>
+        <div class="brand"><img src="assets/logo.png" alt=""><b>Mine<span>Discover</span></b></div>
+        <nav class="tabs" aria-label="Menu principal">
+          <button class="nav active" data-view="home">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Jouer
+          </button>
+          <button class="nav" data-view="news">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 01-2-2z"/><path d="M17 9h3v8a2 2 0 01-2 2h-1M8 9h5M8 13h5M8 16h3"/></svg>Actualités
+            <span class="dot" id="news-dot" hidden></span>
+          </button>
+          <button class="nav" data-view="packs">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Packs
+          </button>
+          <button class="nav" data-view="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5L7 17M17 17l1.5 1.5M5.5 5.5L7 7"/></svg>Paramètres
+          </button>
+        </nav>
+        <div class="account" id="account">
+          <img class="avatar" id="avatar" alt="" hidden>
+          <div class="avatar ph" id="avatar-ph">?</div>
+          <div>
+            <div class="pseudo" id="pseudo">Non connecté</div>
+            <button class="link-btn" id="btn-login">Se connecter avec Microsoft</button>
+            <div class="sub" id="account-sub" hidden>Compte Microsoft</div>
+            <div class="astrals" id="astrals" hidden title="Tes Astrals sur MineDiscover">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 6.8L12 17l-5.6 3.5L8 13.7 3 9.3l6.4-.7z"/></svg>
+              <span id="astrals-value">0</span> Astrals
+            </div>
+          </div>
+        </div>
         <div class="music" id="music">
           <button id="btn-music" aria-label="Couper la musique" title="Musique on / off">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg>
@@ -83,11 +89,16 @@
       <!-- Accueil -->
       <section class="view" id="view-home">
         <div class="status" id="status"><span class="dot"></span><span id="status-text">Recherche du serveur…</span></div>
-        <div class="title-row">
-          <img class="hero-logo" src="assets/logo.png" alt="">
-          <h1>Mine<span>Discover</span></h1>
+        <div class="kicker">Minecraft Java · Vanilla <span id="mc-version"></span></div>
+        <h1>Mine<span>Discover</span></h1>
+        <p class="tagline">L'aventure t'attend sur <strong id="server-ip"></strong></p>
+        <div class="cta">
+          <button class="play" id="btn-play">JOUER</button>
+          <div class="progress-zone">
+            <div class="progress-label" id="progress-label">Prêt à jouer</div>
+            <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+          </div>
         </div>
-        <p class="tagline">Rejoins l'aventure sur <strong id="server-ip"></strong></p>
         <div class="links">
           <button class="chip link" id="link-website" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>Site web</button>
@@ -95,6 +106,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7c2.5-.8 5.5-.8 8 0l1.5 1c1.5 2.5 2 5 1.8 7.8-1.4 1.1-2.8 1.8-4.3 2.2l-.9-1.6M8 7L6.5 8C5 10.5 4.5 13 4.7 15.8c1.4 1.1 2.8 1.8 4.3 2.2l.9-1.6M7.5 15.5c2.8 1.3 6.2 1.3 9 0"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>Discord</button>
           <button class="chip link" id="link-shop" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1.5 9h-13z"/><path d="M8 7a4 4 0 018 0"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>Boutique</button>
+          <button class="chip link" id="btn-folder" title="Ouvrir le dossier du jeu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Dossier du jeu</button>
         </div>
         <div class="home-news" id="home-news" hidden>
           <div class="home-news-head"><span>Dernières actus</span><button class="link-btn" id="btn-all-news">Tout voir</button></div>
@@ -168,7 +181,7 @@
             <label class="check"><input type="checkbox" id="quit-on-disconnect" checked> Fermer Minecraft et revenir au launcher quand je me déconnecte du serveur</label>
             <label class="check"><input type="checkbox" id="startup-sound" checked> Son à l'ouverture du launcher</label>
             <label class="check"><input type="checkbox" id="day-night" checked> Cycle jour / nuit sur le fond (sinon : coucher de soleil fixe)</label>
-            <p class="hint">La musique se règle avec le bouton 🔊 en haut à droite. F11 : plein écran.</p>
+            <p class="hint">La musique se règle avec le bouton haut-parleur, en haut à droite. F11 : plein écran.</p>
           </div>
           <div class="card">
             <h3>Compte</h3>
@@ -213,30 +226,6 @@
         <p class="load-tip" id="load-tip"></p>
       </div>
 
-      <div class="spacer"></div>
-
-      <!-- Barre du bas -->
-      <footer class="bar">
-        <div class="account" id="account">
-          <img class="avatar" id="avatar" alt="" hidden>
-          <div class="avatar ph" id="avatar-ph">?</div>
-          <div>
-            <div class="pseudo" id="pseudo">Non connecté</div>
-            <button class="link-btn" id="btn-login">Se connecter avec Microsoft</button>
-            <div class="sub" id="account-sub" hidden>Compte Microsoft</div>
-            <div class="astrals" id="astrals" hidden title="Tes Astrals sur MineDiscover">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 6.8L12 17l-5.6 3.5L8 13.7 3 9.3l6.4-.7z"/></svg>
-              <span id="astrals-value">0</span> Astrals
-            </div>
-          </div>
-        </div>
-        <div class="sep"></div>
-        <div class="progress-zone">
-          <div class="progress-label" id="progress-label">Prêt à jouer</div>
-          <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
-        </div>
-        <button class="play" id="btn-play">JOUER</button>
-      </footer>
 
       <!-- Connexion Microsoft par code -->
       <div class="modal-bg" id="login-modal" hidden>

@@ -1,7 +1,7 @@
 /* Écran de démarrage : le logo au centre de l'écran pendant 5 secondes */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; -webkit-app-region: drag; }
-body { display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', 'Segoe UI', sans-serif; }
+body { display: flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', 'Space Grotesk', 'Segoe UI', sans-serif; }
 
 .card { position: relative; width: 440px; height: 440px; border-radius: 40px; overflow: hidden; background: #2A1F55; box-shadow: 0 0 0 2px #FFD36A55, 0 18px 50px #000000AA;
   animation: card-in .7s cubic-bezier(.2, 1.4, .4, 1) both, card-out .35s ease-in 4.65s forwards; }

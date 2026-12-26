@@ -260,7 +260,7 @@ async function refreshStatus() {
   const el = $('status');
   el.classList.toggle('online', s.online);
   el.classList.toggle('offline', !s.online);
-  $('status-text').textContent = s.online ? `En ligne · ${s.players} / ${s.max} joueurs` : 'Serveur hors ligne';
+  $('status-text').textContent = s.online ? `En ligne · ${s.players} joueur${s.players > 1 ? 's' : ''} sur ${s.max}` : 'Serveur hors ligne';
 }
 
 // ── Compte ───────────────────────────────────────────────────
@@ -351,7 +351,7 @@ function showSkin(p) {
   if (!src || !window.skinview3d) { skinReady = false; $('skin-wrap').hidden = true; return; }
   try {
     if (!skinViewer) {
-      skinViewer = new skinview3d.SkinViewer({ canvas: $('skin'), width: 300, height: 420 });
+      skinViewer = new skinview3d.SkinViewer({ canvas: $('skin'), width: 360, height: 510 });
       // Pose fixe, de trois quarts, sans animation
       skinViewer.autoRotate = false;
       skinViewer.animation = null;
@@ -360,7 +360,7 @@ function showSkin(p) {
       skinViewer.controls.enablePan = false;
       skinViewer.playerWrapper.rotation.y = 0.55;
       skinViewer.fov = 40;
-      skinViewer.zoom = 0.68;
+      skinViewer.zoom = 0.82;
     }
     skinViewer.loadSkin(src, { model: p.slim ? 'slim' : 'default' })
       .then(() => { skinReady = true; $('skin-wrap').hidden = currentView !== 'home'; })
