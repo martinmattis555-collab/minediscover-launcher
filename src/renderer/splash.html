@@ -9,17 +9,22 @@
 </head>
 <body>
   <div class="splash" role="img" aria-label="MineDiscover, démarrage du launcher">
-    <div class="halo"></div>
+    <div class="aura"></div>
     <div class="emblem">
+      <span class="burst"></span>
+      <span class="ring dashed"></span>
       <svg class="orbit" viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="track" cx="100" cy="100" r="94"/>
-        <circle class="arc" cx="100" cy="100" r="94" pathLength="100"/>
+        <circle class="track" cx="100" cy="100" r="96"/>
+        <circle class="arc" cx="100" cy="100" r="96" pathLength="100"/>
       </svg>
       <div class="logo"><img src="assets/logo.png" alt=""><span class="shine"></span></div>
+      <div class="sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
-    <div class="name"><span class="w">MINE</span><span class="g">DISCOVER</span></div>
-    <div class="sub">LAUNCHER</div>
-    <div class="bar"><i></i></div>
+    <div class="plate">
+      <div class="name" id="name" data-text="MINEDISCOVER"></div>
+      <div class="sub">LAUNCHER</div>
+      <div class="bar"><i></i></div>
+    </div>
   </div>
   <audio id="chime" src="assets/demarrage.ogg" preload="auto"></audio>
   <script src="splash.js"></script>

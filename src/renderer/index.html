@@ -37,12 +37,14 @@
         </div>
         <div id="flies"></div>
         <div class="shade"></div>
+        <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div>
 
       <!-- Barre du haut (sert aussi à déplacer la fenêtre) -->
       <header class="topbar">
         <div class="brand"><img src="assets/logo.png" alt=""><b>Mine<span>Discover</span></b></div>
         <nav class="tabs" aria-label="Menu principal">
+          <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
           <button class="nav active" data-view="home">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Jouer
           </button>
@@ -89,7 +91,7 @@
       <section class="view" id="view-home">
         <div class="status" id="status"><span class="dot"></span><span id="status-text">Recherche du serveur…</span></div>
         <div class="kicker">Minecraft Java · Vanilla <span id="mc-version"></span></div>
-        <h1>Mine<span>Discover</span></h1>
+        <h1><span class="l1">Mine</span><span class="l2">Discover</span></h1>
         <p class="tagline">L'aventure t'attend sur <strong id="server-ip"></strong></p>
         <div class="cta">
           <button class="play" id="btn-play">JOUER</button>
@@ -108,6 +110,7 @@
           <button class="chip link" id="btn-folder" title="Ouvrir le dossier du jeu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Dossier du jeu</button>
         </div>
+        <div class="build" aria-hidden="true">Launcher v<span id="build-version"></span> · Minecraft <span class="mcv"></span></div>
         <div class="home-news" id="home-news" hidden>
           <div class="home-news-head"><span>Dernières actus</span><button class="link-btn" id="btn-all-news">Tout voir</button></div>
           <div class="home-news-list" id="home-news-list"></div>
@@ -187,6 +190,7 @@
             <label class="check"><input type="checkbox" id="close-on-launch" checked> Cacher le launcher pendant que je joue</label>
             <label class="check"><input type="checkbox" id="quit-on-disconnect" checked> Fermer Minecraft et revenir au launcher quand je me déconnecte du serveur</label>
             <label class="check"><input type="checkbox" id="startup-sound" checked> Son à l'ouverture du launcher</label>
+            <label class="check"><input type="checkbox" id="ui-sounds" checked> Petits sons des boutons</label>
             <label class="check"><input type="checkbox" id="perf-mode"> Mode performance : fond fixe, sans animations (conseillé en stream ou sur un petit PC)</label>
             <label class="check"><input type="checkbox" id="day-night" checked> Cycle jour / nuit sur le fond (sinon : coucher de soleil fixe)</label>
             <p class="hint">La musique se règle avec le bouton haut-parleur, en haut à droite. F11 : plein écran.</p>
@@ -219,6 +223,8 @@
       <div class="skin-wrap" id="skin-wrap" hidden>
         <div class="roles" id="roles"></div>
         <canvas id="skin"></canvas>
+        <div class="pedestal" aria-hidden="true"><span class="p-glow"></span><span class="p-ring"></span><span class="p-ring r2"></span><span class="p-disc"></span></div>
+        <div class="sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
 
       <!-- Écran de chargement -->

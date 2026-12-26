@@ -201,7 +201,7 @@ ipcMain.handle('app:info', () => ({
 }));
 
 // ── Réglages ─────────────────────────────────────────────────
-const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, quitOnDisconnect: true, perfMode: false, newsSeen: 0 };
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, quitOnDisconnect: true, perfMode: false, uiSounds: true, newsSeen: 0 };
 const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
 
 ipcMain.handle('settings:get', () => loadSettings());
@@ -211,6 +211,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   s.musicOn = s.musicOn !== false;
   s.closeOnLaunch = s.closeOnLaunch !== false;
   s.startupSound = s.startupSound !== false;
+  s.uiSounds = s.uiSounds !== false;
   s.dayNight = s.dayNight !== false;
   s.quitOnDisconnect = s.quitOnDisconnect !== false;
   s.perfMode = s.perfMode === true;

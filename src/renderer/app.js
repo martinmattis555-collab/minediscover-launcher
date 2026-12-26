@@ -17,6 +17,7 @@ async function init() {
   document.querySelector('.main').dataset.view = 'home';
   $('server-ip').textContent = info.server;
   $('app-version').textContent = info.version;
+  $('build-version').textContent = info.version;
   setupLinks(info.links);
   setupSettings(info.ram);
   makeFireflies();
@@ -49,6 +50,7 @@ function showView(view) {
   currentView = view;
   document.querySelector('.main').dataset.view = view;
   document.querySelectorAll('.nav[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  moveInk();
   $('view-home').hidden = view !== 'home';
   $('view-packs').hidden = view !== 'packs';
   $('view-news').hidden = view !== 'news';
@@ -58,6 +60,37 @@ function showView(view) {
   if (view === 'packs') openPacks();
 }
 document.querySelectorAll('.nav[data-view]').forEach((btn) => { btn.onclick = () => showView(btn.dataset.view); });
+
+// Le trait doré glisse sous l'onglet actif
+function moveInk() {
+  const a = document.querySelector('.nav.active'), ink = $('tab-ink');
+  if (!a || !a.offsetWidth) return;
+  ink.style.width = (a.offsetWidth - 28) + 'px';
+  ink.style.transform = `translateX(${a.offsetLeft + 14}px)`;
+  ink.classList.add('on');
+}
+window.addEventListener('resize', moveInk);
+document.fonts.ready.then(moveInk);
+
+// Petits sons des boutons (fabriqués par le launcher, aucun fichier)
+let uiSounds = true, actx = null;
+function blip(freqs, dur, vol) {
+  if (!uiSounds || gamePlaying || document.hidden) return;
+  try {
+    actx = actx || new AudioContext();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * dur * 0.8;
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+    });
+  } catch { /* pas de son : tant pis */ }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.id === 'btn-play') blip([523, 659, 784], 0.09, 0.035); else blip([620], 0.06, 0.02);
+}, true);
 
 document.querySelectorAll('[data-link]').forEach((a) => {
   a.onclick = (e) => { e.preventDefault(); L.openLink(a.dataset.link); };
@@ -418,6 +451,9 @@ async function setupSettings(limits) {
   $('quit-on-disconnect').onchange = () => L.setSettings({ quitOnDisconnect: $('quit-on-disconnect').checked });
   $('startup-sound').checked = s.startupSound !== false;
   $('startup-sound').onchange = () => L.setSettings({ startupSound: $('startup-sound').checked });
+  uiSounds = s.uiSounds !== false;
+  $('ui-sounds').checked = uiSounds;
+  $('ui-sounds').onchange = () => { uiSounds = $('ui-sounds').checked; L.setSettings({ uiSounds }); };
   $('close-on-launch').checked = s.closeOnLaunch !== false;
   $('close-on-launch').onchange = () => L.setSettings({ closeOnLaunch: $('close-on-launch').checked });
 }
