@@ -12,6 +12,7 @@ init();
 async function init() {
   const info = await L.info();
   $('mc-version').textContent = info.minecraftVersion;
+  mcVersion = info.minecraftVersion;
   document.querySelectorAll('.mcv').forEach((e) => { e.textContent = info.minecraftVersion; });
   document.querySelector('.main').dataset.view = 'home';
   $('server-ip').textContent = info.server;
@@ -39,8 +40,8 @@ document.querySelector('.topbar').addEventListener('dblclick', (e) => { if (!e.t
 L.onWinState(({ maximized }) => { $('btn-max').setAttribute('aria-label', maximized ? 'Restaurer' : 'Agrandir'); });
 $('btn-folder').onclick = () => L.openGameFolder();
 $('btn-folder2').onclick = () => L.openGameFolder();
-$('btn-packs-folder').onclick = () => L.openPacksFolder();
-$('btn-packs-folder2').onclick = () => L.openPacksFolder();
+$('btn-packs-folder').onclick = () => L.openPacksFolder(packKind);
+$('btn-packs-folder2').onclick = () => L.openPacksFolder('resourcepack');
 
 let currentView = 'home';
 let skinReady = false;
@@ -68,12 +69,36 @@ function setupLinks(links) {
   if (links.shop) { $('link-shop').hidden = false; $('link-shop').onclick = () => L.openLink(links.shop); }
 }
 
-// ── Packs de ressources (Modrinth) ───────────────────────────
-let packQuery = '', packOffset = 0, packTotal = 0, packsLoaded = false, searchTimer;
+// ── Packs de ressources, shaders et mods (Modrinth) ──────────
+let packQuery = '', packOffset = 0, packTotal = 0, packsLoaded = false, searchTimer, packKind = 'resourcepack', mcVersion = '';
+const KIND_TEXT = {
+  resourcepack: { my: 'Mes packs', ph: 'Rechercher un pack (ex : Faithful, PvP, Fresh Animations…)', none: 'Aucun pack trouvé pour cette recherche.',
+    empty: 'Aucun pack pour l\'instant. Ajoute-en depuis la recherche !', myHint: 'Activés = utilisés en jeu. Le plus haut est prioritaire.',
+    hint: 'Packs de ressources compatibles Minecraft %v. Ceux que tu ajoutes sont activés automatiquement dans le jeu.' },
+  shader: { my: 'Mes shaders', ph: 'Rechercher un shader (ex : Complementary, BSL, Sildur…)', none: 'Aucun shader trouvé pour cette recherche.',
+    empty: 'Aucun shader pour l\'instant.', myHint: 'Un seul shader actif à la fois. En jeu : touche K pour l\'activer ou le couper.',
+    hint: 'Shaders compatibles Minecraft %v. Le launcher installe tout seul les mods Iris et Sodium, nécessaires aux shaders. Il faut une bonne carte graphique.' },
+  mod: { my: 'Mes mods', ph: 'Rechercher un mod (ex : Sodium, Xaero, Zoomify…)', none: 'Aucun mod trouvé pour cette recherche.',
+    empty: 'Aucun mod pour l\'instant.', myHint: 'Les mods marqués « requis » ont été installés automatiquement pour faire marcher les autres.',
+    hint: 'Mods côté joueur pour Minecraft %v (optimisation, minimap, zoom…) : ils fonctionnent sur le serveur vanilla. Les mods qui ajoutent des blocs ou des objets ne sont pas proposés, ils ne marcheraient pas.' }
+};
+
+function setKind(kind) {
+  packKind = kind;
+  const t = KIND_TEXT[kind];
+  document.querySelectorAll('#pack-kinds button').forEach((b) => { b.classList.toggle('active', b.dataset.kind === kind); b.setAttribute('aria-selected', String(b.dataset.kind === kind)); });
+  $('pack-hint').textContent = t.hint.replace('%v', mcVersion) + ' Source : Modrinth.';
+  $('pack-search').placeholder = t.ph;
+  $('my-title').textContent = t.my;
+  $('my-hint').textContent = t.myHint;
+  $('pack-search').value = ''; packQuery = '';
+  renderMyPacks();
+  searchPacks(true);
+}
+document.querySelectorAll('#pack-kinds button').forEach((b) => { b.onclick = () => setKind(b.dataset.kind); });
 
 function openPacks() {
-  renderMyPacks();
-  if (!packsLoaded) { packsLoaded = true; searchPacks(true); }
+  if (!packsLoaded) { packsLoaded = true; setKind(packKind); } else renderMyPacks();
 }
 
 $('pack-search').addEventListener('input', () => {
@@ -87,13 +112,13 @@ async function searchPacks(reset) {
   const box = $('pack-results');
   if (reset) { packOffset = 0; box.replaceChildren(note('Recherche…')); }
   $('pack-more').hidden = true;
-  const q = packQuery;
-  const res = await L.searchPacks({ query: q, offset: packOffset });
-  if (q !== packQuery) return; // une recherche plus récente est en cours
+  const q = packQuery, kind = packKind;
+  const res = await L.searchPacks({ kind, query: q, offset: packOffset });
+  if (q !== packQuery || kind !== packKind) return; // une recherche plus récente est en cours
   if (reset) box.replaceChildren();
   if (res.error) { box.replaceChildren(note(res.error)); return; }
-  if (!res.hits.length && reset) { box.append(note('Aucun pack trouvé pour cette recherche.')); return; }
-  res.hits.forEach((h) => box.append(packCard(h)));
+  if (!res.hits.length && reset) { box.append(note(KIND_TEXT[kind].none)); return; }
+  res.hits.forEach((h) => box.append(packCard(h, kind)));
   packOffset += res.hits.length;
   packTotal = res.total;
   $('pack-more').hidden = packOffset >= packTotal;
@@ -106,7 +131,7 @@ function icon(url) {
 }
 function fmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n); }
 
-function packCard(h) {
+function packCard(h, kind = packKind) {
   const card = document.createElement('div'); card.className = 'pack';
   const info = document.createElement('div'); info.className = 'info';
   const name = document.createElement('div'); name.className = 'name'; name.textContent = h.title; name.title = h.title;
@@ -117,8 +142,8 @@ function packCard(h) {
   if (h.installed) setDone(); else btn.textContent = '+ Ajouter';
   btn.onclick = async () => {
     btn.textContent = 'Téléchargement…'; btn.classList.add('busy'); btn.disabled = true;
-    const r = await L.installPack(h);
-    if (r.ok) { setDone(); renderMyPacks(r.list); }
+    const r = await L.installPack({ kind, hit: h });
+    if (r.ok) { setDone(); if (kind === packKind) renderMyPacks(r); }
     else { btn.textContent = '+ Ajouter'; btn.classList.remove('busy'); btn.disabled = false; toast(r.error); }
   };
   info.append(name, by, desc, btn);
@@ -126,22 +151,27 @@ function packCard(h) {
   return card;
 }
 
-async function renderMyPacks(list) {
-  list = list || await L.listPacks();
+async function renderMyPacks(res) {
+  const kind = packKind;
+  res = res || await L.listPacks(kind);
+  if (kind !== packKind) return;
+  const list = res.list || [];
+  $('fabric-note').hidden = !res.fabric;
   const box = $('my-packs-list');
   box.replaceChildren();
-  if (!list.length) { box.append(note('Aucun pack pour l\'instant. Ajoute-en depuis la recherche !')); return; }
+  if (!list.length) { box.append(note(KIND_TEXT[kind].empty)); return; }
   list.forEach((p) => {
     const row = document.createElement('div'); row.className = 'mine' + (p.active ? '' : ' off');
     const name = document.createElement('div'); name.className = 'name'; name.textContent = p.title; name.title = p.title;
+    if (p.dep) { const d = document.createElement('span'); d.className = 'dep'; d.textContent = 'requis'; name.append(' ', d); }
     const sw = document.createElement('button'); sw.className = 'switch'; sw.setAttribute('role', 'switch');
     sw.setAttribute('aria-checked', String(p.active)); sw.setAttribute('aria-label', (p.active ? 'Désactiver ' : 'Activer ') + p.title);
-    sw.onclick = async () => { const r = await L.togglePack(p.file, !p.active); if (r.ok) renderMyPacks(r.list); else toast(r.error); };
+    sw.onclick = async () => { const r = await L.togglePack({ kind, file: p.file, on: !p.active }); if (r.ok) renderMyPacks(r); else toast(r.error); };
     const del = document.createElement('button'); del.className = 'del'; del.textContent = '×'; del.setAttribute('aria-label', 'Supprimer ' + p.title); del.title = 'Supprimer';
     del.onclick = async () => {
       if (!confirmDelete(del)) return;
-      const r = await L.removePack(p.file);
-      if (r.ok) { renderMyPacks(r.list); packsLoaded = false; if (currentView === 'packs') { packsLoaded = true; searchPacks(true); } }
+      const r = await L.removePack({ kind, file: p.file });
+      if (r.ok) { renderMyPacks(r); if (currentView === 'packs') searchPacks(true); }
     };
     row.append(icon(p.icon), name, sw, del);
     box.append(row);
@@ -377,6 +407,10 @@ async function setupSettings(limits) {
   $('ram-value').textContent = s.ram + ' Go';
   ram.oninput = () => { $('ram-value').textContent = ram.value + ' Go'; };
   ram.onchange = () => L.setSettings({ ram: ram.value });
+  perfMode = s.perfMode === true;
+  document.body.classList.toggle('perf', perfMode);
+  $('perf-mode').checked = perfMode;
+  $('perf-mode').onchange = () => { perfMode = $('perf-mode').checked; document.body.classList.toggle('perf', perfMode); L.setSettings({ perfMode }); };
   dayNight = s.dayNight !== false;
   $('day-night').checked = dayNight;
   $('day-night').onchange = () => { dayNight = $('day-night').checked; L.setSettings({ dayNight }); };
@@ -560,7 +594,7 @@ function fadeMusic(toPlay) {
 // ── Décor : lucioles et effet de profondeur ──────────────────
 function makeFireflies() {
   const box = $('flies');
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 18; i++) {
     const f = document.createElement('div');
     f.className = 'fly' + (i % 4 === 0 ? ' pink' : '') + (i % 3 === 0 ? ' small' : '');
     f.style.left = (4 + Math.random() * 92) + '%';
@@ -572,7 +606,7 @@ function makeFireflies() {
   // Étoiles qui scintillent dans la moitié haute du ciel
   const stars = $('stars');
   const colors = ['#FFFFFF', '#FFFFFF', '#FFE9F0', '#FFF6D8', '#D9E4FF'];
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 40; i++) {
     const s = document.createElement('div');
     const size = i < 8 ? 3 : 2 + Math.floor(Math.random() * 2);
     s.className = 'star' + (i < 8 ? ' big' : '');
@@ -595,6 +629,7 @@ const START = 0.34;          // position de départ dans le cycle (0 → 1)
 const SUNSET = 0.40;         // instant où le soleil touche l'horizon (comme ton fond)
 const HORIZON = 79.9;        // hauteur de l'horizon dans le décor (en %)
 let dayNight = true;
+let perfMode = false;
 
 // Hauteur « lumineuse » du ciel au fil du cycle (1 = plein jour, 0 = coucher, -1 = nuit noire)
 const LIGHT = [[0, .65], [.10, .95], [.25, .55], [.40, .03], [.46, -.15], [.55, -.45], [.72, -1], [.88, -.5], [.94, -.15], [.97, .05], [1, .65]];
@@ -642,7 +677,7 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
 
 function dayNightVars(now) {
-  const p = dayNight ? (START + now / CYCLE_MS) % 1 : SUNSET;
+  const p = dayNight && !perfMode ? (START + now / CYCLE_MS) % 1 : SUNSET;
   const h = light(p);
   const v = {};
   const sky = sample(SKY, h);
@@ -669,7 +704,6 @@ function dayNightVars(now) {
   v['--mod'] = (10 + 7 * Math.pow(1 - moonAlt, 2)).toFixed(2) + '%';
 
   // Lumières et ambiance
-  v['--rays'] = (sunVis * clamp(1 - Math.abs(h - 0.12) / 0.5)).toFixed(3);
   v['--glow'] = (sunVis * clamp((h + 0.15) / 0.2)).toFixed(3);
   v['--mglow'] = (my < HORIZON + 15 ? clamp((-h + 0.1) / 0.3) : 0).toFixed(3);
   v['--stars'] = clamp((-h + 0.12) / 0.32).toFixed(3);
@@ -683,27 +717,41 @@ function dayNightVars(now) {
 // avec un léger balancement de « caméra » quand elle ne bouge pas.
 function setupParallax() {
   const scene = $('scene');
-  let tx = 0, ty = 0, cx = 0, cy = 0, lastX = null, lastY = null, lastSky = 0, t0 = null;
+  // Chaque plan est déplacé directement (sans recalculer tout le décor à chaque image)
+  const layers = [['.l-sky', 8, 4], ['.l-clouds', 14, 6], ['.l-mid', 20, 8], ['.l-fog', 26, 9], ['.l-front', 34, 12]]
+    .map(([sel, fx, fy]) => ({ el: scene.querySelector(sel), fx, fy, last: '' }));
+  let tx = 0, ty = 0, cx = 0, cy = 0, lastSky = -1e9, clock = 0, prev = null, running = false;
   const last = {};
   document.querySelector('.main').addEventListener('mousemove', (e) => {
     tx = e.clientX / window.innerWidth * 2 - 1;
     ty = e.clientY / window.innerHeight * 2 - 1;
   });
+  const applySky = () => {
+    const v = dayNightVars(clock);
+    for (const k in v) if (last[k] !== v[k]) { scene.style.setProperty(k, v[k]); last[k] = v[k]; }
+  };
+  // Le décor ne tourne que s'il est visible : accueil affiché, fenêtre visible, jeu fermé
+  const active = () => !document.hidden && !gamePlaying && currentView === 'home' && !perfMode && appShown;
   const frame = (t) => {
-    const swayX = Math.sin(t / 6000) * 0.22, swayY = Math.cos(t / 8500) * 0.18;
+    if (!active()) { running = false; prev = null; document.body.classList.add('paused'); applySky(); return; }
+    if (prev !== null) clock += Math.min(t - prev, 250);
+    prev = t;
+    const swayX = Math.sin(clock / 6000) * 0.22, swayY = Math.cos(clock / 8500) * 0.18;
     cx += (tx * 0.8 + swayX - cx) * 0.05;
     cy += (ty * 0.8 + swayY - cy) * 0.05;
-    const x = cx.toFixed(3), y = cy.toFixed(3);
-    if (x !== lastX) { scene.style.setProperty('--mx', x); lastX = x; }
-    if (y !== lastY) { scene.style.setProperty('--my', y); lastY = y; }
-    // Cycle jour / nuit, mis à jour ~20 fois par seconde
-    if (t0 === null) t0 = t;
-    if (t - lastSky > 50) {
-      lastSky = t;
-      const v = dayNightVars(t - t0);
-      for (const k in v) if (last[k] !== v[k]) { scene.style.setProperty(k, v[k]); last[k] = v[k]; }
+    for (const l of layers) {
+      const tr = `translate3d(${(-cx * l.fx).toFixed(1)}px,${(-cy * l.fy).toFixed(1)}px,0)`;
+      if (tr !== l.last) { l.el.style.transform = tr; l.last = tr; }
     }
+    if (clock - lastSky > 250) { lastSky = clock; applySky(); }   // cycle jour / nuit : 4 mises à jour par seconde
     requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
+  const wake = () => {
+    if (running) return;
+    if (active()) { running = true; document.body.classList.remove('paused'); requestAnimationFrame(frame); }
+    else applySky();
+  };
+  applySky();
+  setInterval(wake, 500);
+  document.addEventListener('visibilitychange', wake);
 }

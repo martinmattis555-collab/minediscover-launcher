@@ -33,11 +33,11 @@ contextBridge.exposeInMainWorld('launcher', {
   siteNews: () => ipcRenderer.invoke('site:news'),
 
   searchPacks: (q) => ipcRenderer.invoke('packs:search', q),
-  installPack: (hit) => ipcRenderer.invoke('packs:install', hit),
-  listPacks: () => ipcRenderer.invoke('packs:list'),
-  togglePack: (file, on) => ipcRenderer.invoke('packs:toggle', file, on),
-  removePack: (file) => ipcRenderer.invoke('packs:remove', file),
-  openPacksFolder: () => ipcRenderer.send('open:packsFolder'),
+  installPack: (q) => ipcRenderer.invoke('packs:install', q),
+  listPacks: (kind) => ipcRenderer.invoke('packs:list', kind),
+  togglePack: (q) => ipcRenderer.invoke('packs:toggle', q),
+  removePack: (q) => ipcRenderer.invoke('packs:remove', q),
+  openPacksFolder: (kind) => ipcRenderer.send('open:packsFolder', kind),
 
   launch: () => ipcRenderer.invoke('game:launch'),
   onUpdate: on('update:status'),

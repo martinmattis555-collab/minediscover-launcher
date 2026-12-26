@@ -18,7 +18,6 @@
             <div class="night"><div id="stars"></div><div class="shoot sh1"></div><div class="shoot sh2"></div></div>
             <div class="moon-glow"></div>
             <div class="moon"></div>
-            <div class="sun-rays"></div>
             <div class="sun-glow"></div>
             <div class="sun"></div>
           </div>
@@ -52,7 +51,7 @@
             <span class="dot" id="news-dot" hidden></span>
           </button>
           <button class="nav" data-view="packs">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Packs
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Packs &amp; mods
           </button>
           <button class="nav" data-view="settings">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5L7 17M17 17l1.5 1.5M5.5 5.5L7 7"/></svg>Paramètres
@@ -141,25 +140,33 @@
 
       <!-- Packs de ressources -->
       <section class="page" id="view-packs" hidden>
-        <div class="page-head">
-          <h2>Packs de ressources</h2>
-          <p class="hint">Packs compatibles Minecraft <span class="mcv"></span>, depuis <a href="#" data-link="https://modrinth.com/resourcepacks">Modrinth</a>. Ceux que tu ajoutes sont activés automatiquement dans le jeu.</p>
+        <div class="page-head packs-head">
+          <div>
+            <h2>Packs, shaders et mods</h2>
+            <p class="hint" id="pack-hint"></p>
+          </div>
+          <div class="seg" id="pack-kinds" role="tablist" aria-label="Type de contenu">
+            <button class="active" data-kind="resourcepack" role="tab">Packs de ressources</button>
+            <button data-kind="shader" role="tab">Shaders</button>
+            <button data-kind="mod" role="tab">Mods</button>
+          </div>
         </div>
         <div class="packs-layout">
           <div class="packs-browse">
             <form class="search" id="pack-search-form" role="search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-              <input id="pack-search" type="search" placeholder="Rechercher un pack (ex : Faithful, PvP, Fresh Animations…)" aria-label="Rechercher un pack de ressources" autocomplete="off">
+              <input id="pack-search" type="search" placeholder="Rechercher…" aria-label="Rechercher" autocomplete="off">
             </form>
             <div class="pack-results" id="pack-results" aria-live="polite"></div>
             <button class="chip more" id="pack-more" hidden>Voir plus</button>
           </div>
           <aside class="my-packs">
             <div class="my-head">
-              <h3>Mes packs</h3>
+              <h3 id="my-title">Mes packs</h3>
               <button class="link-btn" id="btn-packs-folder">Ouvrir le dossier</button>
             </div>
-            <p class="hint">Activés = utilisés en jeu. Le plus haut est prioritaire.</p>
+            <p class="hint" id="my-hint"></p>
+            <p class="fabric-note" id="fabric-note" hidden>Le jeu se lancera avec Fabric (mods activés). Le serveur reste vanilla.</p>
             <div id="my-packs-list"></div>
           </aside>
         </div>
@@ -180,6 +187,7 @@
             <label class="check"><input type="checkbox" id="close-on-launch" checked> Cacher le launcher pendant que je joue</label>
             <label class="check"><input type="checkbox" id="quit-on-disconnect" checked> Fermer Minecraft et revenir au launcher quand je me déconnecte du serveur</label>
             <label class="check"><input type="checkbox" id="startup-sound" checked> Son à l'ouverture du launcher</label>
+            <label class="check"><input type="checkbox" id="perf-mode"> Mode performance : fond fixe, sans animations (conseillé en stream ou sur un petit PC)</label>
             <label class="check"><input type="checkbox" id="day-night" checked> Cycle jour / nuit sur le fond (sinon : coucher de soleil fixe)</label>
             <p class="hint">La musique se règle avec le bouton haut-parleur, en haut à droite. F11 : plein écran.</p>
           </div>
@@ -215,7 +223,6 @@
 
       <!-- Écran de chargement -->
       <div class="loading" id="loading" hidden>
-        <div class="rays" aria-hidden="true"></div>
         <div class="load-logo-wrap"><img class="load-logo" src="assets/logo.png" alt=""></div>
         <div class="load-title">
           <span id="loading-text">Préparation du jeu</span>

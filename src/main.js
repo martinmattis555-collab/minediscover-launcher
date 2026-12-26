@@ -201,7 +201,7 @@ ipcMain.handle('app:info', () => ({
 }));
 
 // ── Réglages ─────────────────────────────────────────────────
-const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, quitOnDisconnect: true, newsSeen: 0 };
+const DEFAULT_SETTINGS = { ram: config.ram.default, musicOn: true, musicVolume: 40, closeOnLaunch: true, startupSound: true, dayNight: true, quitOnDisconnect: true, perfMode: false, newsSeen: 0 };
 const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJSON(settingsFile, {}) });
 
 ipcMain.handle('settings:get', () => loadSettings());
@@ -213,6 +213,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   s.startupSound = s.startupSound !== false;
   s.dayNight = s.dayNight !== false;
   s.quitOnDisconnect = s.quitOnDisconnect !== false;
+  s.perfMode = s.perfMode === true;
   s.newsSeen = Math.max(0, parseInt(s.newsSeen, 10) || 0);
   s.musicVolume = Math.min(100, Math.max(0, parseInt(s.musicVolume, 10) || 0));
   fs.mkdirSync(userDir, { recursive: true });
@@ -221,14 +222,15 @@ ipcMain.handle('settings:set', (_e, patch) => {
 });
 
 // ── Packs de ressources ──────────────────────────────────────
-ipcMain.handle('packs:search', (_e, q) => packs.search(q));
-ipcMain.handle('packs:install', (_e, hit) => packs.install(hit));
-ipcMain.handle('packs:list', () => packs.list());
-ipcMain.handle('packs:toggle', (_e, file, on) => packs.toggle(file, on));
-ipcMain.handle('packs:remove', (_e, file) => packs.remove(file));
-ipcMain.on('open:packsFolder', () => {
-  fs.mkdirSync(packs.packsDir, { recursive: true });
-  shell.openPath(packs.packsDir);
+ipcMain.handle('packs:search', (_e, q) => packs.search(q || {}));
+ipcMain.handle('packs:install', (_e, q) => packs.install(q || {}));
+ipcMain.handle('packs:list', (_e, kind) => ({ list: packs.list(kind), fabric: packs.needsFabric() }));
+ipcMain.handle('packs:toggle', (_e, q) => packs.toggle(q || {}));
+ipcMain.handle('packs:remove', (_e, q) => packs.remove(q || {}));
+ipcMain.on('open:packsFolder', (_e, kind) => {
+  const dir = packs.dirOf(packs.kindOk(kind) ? kind : 'resourcepack');
+  fs.mkdirSync(dir, { recursive: true });
+  shell.openPath(dir);
 });
 
 // ── Compte Microsoft ─────────────────────────────────────────
@@ -389,13 +391,14 @@ ipcMain.handle('game:launch', async () => {
     timeout: 15000,
     downloadFileMultiple: 10,
     verify: false,
-    loader: { enable: false },
+    // Fabric seulement si le joueur a des mods (ou des shaders) activés ; sinon Minecraft vanilla
+    loader: { type: 'fabric', build: 'latest', enable: packs.needsFabric() },
     java: { type: 'jre' },
     memory: { min: '1G', max: ram + 'G' },
     // Connexion directe au serveur au démarrage (Minecraft 1.20+)
     GAME_ARGS: ['--quickPlayMultiplayer', `${config.server.host}:${config.server.port}`],
     JVM_ARGS: [],
-    ignored: ['config', 'logs', 'resourcepacks', 'shaderpacks', 'screenshots', 'options.txt', 'servers.dat']
+    ignored: ['config', 'logs', 'mods', 'resourcepacks', 'shaderpacks', 'screenshots', 'options.txt', 'servers.dat']
   });
 
   return { ok: true };
